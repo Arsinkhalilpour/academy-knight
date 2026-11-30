@@ -129,22 +129,29 @@
           .select("id,exam_id,student_id,answers,score,max_score,status,attempt_no,submitted_at")
           .eq("status","submitted").order("submitted_at",{ascending:true}).limit(100);
         if(error){box.textContent="خطا در دریافت پاسخ‌ها: "+error.message;return;}
-        if(!attempts||attempts.length===0){box.textContent="فعلاً پاسخ تشریحیِ در انتظار تصحیح وجود ندارد. ✅";return;}
+        if(!attempts?.length){box.textContent="فعلاً پاسخ تشریحیِ در انتظار تصحیح وجود ندارد. ✅";return;}
         const examIds=[...new Set(attempts.map(x=>x.exam_id).filter(Boolean))];
         const {data:exams,error:examError}=await client.from("ka_exams")
           .select("id,title,questions").in("id",examIds);
-        if(examError){box.textContent="پاسخ‌ها دریافت شدند، اما دریافت مشخصات آزمون ناموفق بود: "+examError.message;return;}
+        if(examError){box.textContent="دریافت مشخصات آزمون ناموفق بود: "+examError.message;return;}
         const examById=new Map((exams||[]).map(x=>[x.id,x]));
+        const validAttempts=attempts.filter(a=>examById.has(a.exam_id));
+        if(!validAttempts.length){box.textContent="پاسخی برای آزمون‌های موجود جهت تصحیح باقی نمانده است. ✅";return;}
+        const studentIds=[...new Set(validAttempts.map(a=>a.student_id).filter(Boolean))];
+        const {data:studentProfiles}=studentIds.length
+          ? await client.from("ka_chat_profiles").select("user_id,display_name").in("user_id",studentIds)
+          : {data:[]};
+        const studentNames=new Map((studentProfiles||[]).map(p=>[p.user_id,p.display_name]));
         box.innerHTML="";
-        attempts.forEach(attempt=>{
-          const exam=examById.get(attempt.exam_id)||{};
+        validAttempts.forEach(attempt=>{
+          const exam=examById.get(attempt.exam_id);
           const card=document.createElement("article");
           card.style.cssText="padding:15px;margin:10px 0;background:var(--panel2);border:1px solid var(--line);border-radius:12px";
           const heading=document.createElement("b");
           heading.textContent=(exam.title||"آزمون")+" · تلاش شمارهٔ "+attempt.attempt_no;
           const meta=document.createElement("p");
           meta.className="muted";
-          meta.textContent="شناسه دانش‌آموز: "+String(attempt.student_id||"").slice(0,8)+" · نمرهٔ چهارگزینه‌ای: "+(Number(attempt.score)||0)+" از "+(Number(attempt.max_score)||0);
+          meta.textContent="دانش‌آموز: "+(studentNames.get(attempt.student_id)||"نام ثبت نشده")+" · نمرهٔ چهارگزینه‌ای: "+(Number(attempt.score)||0)+" از "+(Number(attempt.max_score)||0);
           card.append(heading,meta);
           const written=[];
           (Array.isArray(exam.questions)?exam.questions:[]).forEach((q,index)=>{
