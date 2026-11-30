@@ -85,13 +85,17 @@ async function loadTeacherAttempts(){
  const examId=$("gradingExamSelect").value,box=$("teacherAttemptsList");box.innerHTML="";
  if(!examId){box.textContent="ابتدا یک آزمون انتخاب کن.";return;}
  say("gradingStatus","در حال دریافت پاسخ‌ها...");
- const {data,error}=await db.from("ka_exam_attempts").select("id,exam_id,student_id,answers,score,max_score,status,feedback,evaluation,submitted_at,attempt_no,ka_exams(title,questions)").eq("exam_id",examId).order("submitted_at",{ascending:false});
+ const {data,error}=await db.from("ka_exam_attempts").select("id,exam_id,student_id,answers,score,max_score,status,feedback,evaluation,submitted_at,attempt_no,ka_exams!inner(title,questions)").eq("exam_id",examId).order("submitted_at",{ascending:false});
  if(error){say("gradingStatus","دریافت پاسخ‌ها ناموفق بود: "+error.message);return;}
  if(!data?.length){box.textContent="هنوز دانش‌آموزی در این آزمون شرکت نکرده است.";say("gradingStatus","");return;}
+ const studentIds=[...new Set(data.map(a=>a.student_id).filter(Boolean))];
+ const {data:studentProfiles}=studentIds.length?await db.from("ka_chat_profiles").select("user_id,display_name").in("user_id",studentIds):{data:[]};
+ const studentNames=new Map((studentProfiles||[]).map(p=>[p.user_id,p.display_name]));
  for(const a of data){
-  const card=document.createElement("article");card.className="exam";const heading=document.createElement("b");heading.textContent=(a.ka_exams?.title||"آزمون")+" · تلاش "+a.attempt_no+" · "+(a.status==="graded"?"تصحیح‌شده":"در انتظار تصحیح");
-  const student=document.createElement("p");student.className="muted";student.textContent="شناسه دانش‌آموز: "+a.student_id+" · نمرهٔ فعلی: "+(a.score??0)+" از "+(a.max_score??0);card.append(heading,student);
-  (a.ka_exams?.questions||[]).forEach((q,i)=>{const item=document.createElement("div");item.className="q";const title=document.createElement("b");title.textContent=(i+1)+". "+q.text+" · "+q.points+" نمره";const answer=document.createElement("p");answer.style.whiteSpace="pre-wrap";const raw=a.answers?.[String(i)];answer.textContent="پاسخ دانش‌آموز: "+(raw===null||raw===undefined||raw===""?"(بدون پاسخ)":q.type==="mcq"?(q.options?.[Number(raw)]||"گزینه نامعتبر"):String(raw));item.append(title,answer);card.append(item);});
+  if(!a.ka_exams)continue;
+  const card=document.createElement("article");card.className="exam";const heading=document.createElement("b");heading.textContent=(a.ka_exams.title||"آزمون")+" · تلاش "+a.attempt_no+" · "+(a.status==="graded"?"تصحیح‌شده":"در انتظار تصحیح");
+  const student=document.createElement("p");student.className="muted";student.textContent="دانش‌آموز: "+(studentNames.get(a.student_id)||"نام ثبت نشده")+" · نمرهٔ فعلی: "+(a.score??0)+" از "+(a.max_score??0);card.append(heading,student);
+  (a.ka_exams.questions||[]).forEach((q,i)=>{const item=document.createElement("div");item.className="q";const title=document.createElement("b");title.textContent=(i+1)+". "+q.text+" · "+q.points+" نمره";const answer=document.createElement("p");answer.style.whiteSpace="pre-wrap";const raw=a.answers?.[String(i)];answer.textContent="پاسخ دانش‌آموز: "+(raw===null||raw===undefined||raw===""?"(بدون پاسخ)":q.type==="mcq"?(q.options?.[Number(raw)]||"گزینه نامعتبر"):String(raw));item.append(title,answer);card.append(item);});
   const fields=document.createElement("div");fields.className="grid";const scoreWrap=document.createElement("div");scoreWrap.className="field";const scoreLabel=document.createElement("label");scoreLabel.textContent="نمرهٔ نهایی از "+(a.max_score??0);const score=document.createElement("input");score.type="number";score.min="0";score.max=String(a.max_score??0);score.step="0.01";score.value=String(a.score??0);scoreWrap.append(scoreLabel,score);
   const evalWrap=document.createElement("div");evalWrap.className="field";const evalLabel=document.createElement("label");evalLabel.textContent="ارزیابی";const evaluation=document.createElement("select");[["","بدون ارزیابی"],["خیلی خوب","خیلی خوب"],["خوب","خوب"],["قابل قبول","قابل قبول"],["نیاز به تلاش بیشتر","نیاز به تلاش بیشتر"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;evaluation.append(o);});evaluation.value=a.evaluation||"";evalWrap.append(evalLabel,evaluation);fields.append(scoreWrap,evalWrap);card.append(fields);
   const feedback=document.createElement("textarea");feedback.style.direction="rtl";feedback.style.textAlign="right";feedback.placeholder="بازخورد معلم برای دانش‌آموز";feedback.value=a.feedback||"";card.append(feedback);
@@ -99,13 +103,14 @@ async function loadTeacherAttempts(){
  }
  say("gradingStatus",data.length+" پاسخ دریافت شد.");
 }
+
 async function loadTeacherExams(){
  const {data,error}=await db.from("ka_exams").select("id,title,subject,status,attachments,created_at").eq("created_by",session.user.id).order("created_at",{ascending:false});
  if(error){say("createStatus","ابتدا فایل supabase-exams-setup.sql را در SQL Editor اجرا کن. "+error.message);return;}
  const box=$("teacherArea");let list=document.getElementById("teacherExamList");
  if(!list){list=document.createElement("div");list.id="teacherExamList";list.className="panel";box.after(list);}
  list.innerHTML="<h2>آزمون‌های ساخته‌شده</h2>";
- (data||[]).forEach(e=>{const d=document.createElement("div");d.className="exam";const info=document.createElement("div");info.textContent=e.title+" · "+e.subject+" · "+e.status+((e.attachments||[]).length?" · "+e.attachments.length+" فایل ضمیمه":"");const del=document.createElement("button");del.className="btn secondary";del.style.marginTop="10px";del.textContent="🗑️ حذف آزمون";del.addEventListener("click",async()=>{if(!confirm("آیا مطمئنی می‌خواهی این آزمون را برای همیشه حذف کنی؟ همهٔ پاسخ‌ها و سوابق شرکت در این آزمون نیز حذف می‌شوند."))return;del.disabled=true;del.textContent="در حال حذف...";if(e.attachments?.length){await db.storage.from(FILE_BUCKET).remove(e.attachments.map(f=>f.path));}const {error}=await db.from("ka_exams").delete().eq("id",e.id).eq("created_by",session.user.id);if(error){alert("حذف انجام نشد: "+error.message);del.disabled=false;del.textContent="🗑️ حذف آزمون";return;}await loadTeacherExams();});d.append(info,del);list.append(d);});
+ (data||[]).forEach(e=>{const d=document.createElement("div");d.className="exam";const info=document.createElement("div");info.textContent=e.title+" · "+e.subject+" · "+e.status+((e.attachments||[]).length?" · "+e.attachments.length+" فایل ضمیمه":"");const del=document.createElement("button");del.className="btn secondary";del.style.marginTop="10px";del.textContent="🗑️ حذف آزمون";del.addEventListener("click",async()=>{if(!confirm("آیا مطمئنی می‌خواهی این آزمون را برای همیشه حذف کنی؟ همهٔ پاسخ‌ها و سوابق شرکت در این آزمون نیز حذف می‌شوند."))return;del.disabled=true;del.textContent="در حال حذف...";if(e.attachments?.length){await db.storage.from(FILE_BUCKET).remove(e.attachments.map(f=>f.path));}const {error}=await db.from("ka_exams").delete().eq("id",e.id).eq("created_by",session.user.id);if(error){alert("حذف انجام نشد: "+error.message);del.disabled=false;del.textContent="🗑️ حذف آزمون";return;}await loadTeacherExams();await loadTeacherGradingExams();});d.append(info,del);list.append(d);});
 }
 $("save").addEventListener("click",async()=>{
  const btn=$("save");btn.disabled=true;say("createStatus","در حال ذخیره...");
@@ -203,15 +208,24 @@ async function submitCurrentAttempt(autoSubmit=false){
 }
 $("submitAttempt").addEventListener("click",()=>submitCurrentAttempt(false));
 async function loadHistory(){
- const {data,error}=await db.from("ka_exam_attempts").select("id,exam_id,attempt_no,status,score,max_score,evaluation,submitted_at,ka_exams(title,score_policy)").eq("student_id",session.user.id).order("submitted_at",{ascending:false});
- if(error){say("attemptHistory",error.message);return;}const box=$("attemptHistory");box.innerHTML="";if(!data?.length){box.textContent="هنوز در آزمونی شرکت نکرده‌ای.";return;}
- const groups=new Map();data.forEach(a=>{if(!groups.has(a.exam_id))groups.set(a.exam_id,[]);groups.get(a.exam_id).push(a);});
- groups.forEach(items=>{const graded=items.filter(x=>x.status==="graded"&&x.score!==null&&x.score!==undefined),policy=items[0].ka_exams?.score_policy||"highest";const summary=document.createElement("div");summary.className="exam";const title=document.createElement("b");title.textContent=(items[0].ka_exams?.title||"آزمون")+" · نتیجهٔ نهایی";const value=document.createElement("p");value.className="muted";
+ const {data,error}=await db.rpc("ka_student_exam_history_v1");
+ const box=$("attemptHistory");
+ if(error){box.textContent="دریافت تاریخچه آزمون‌ها ناموفق بود: "+error.message+" · تنظیم تاریخچهٔ آزمون باید در Supabase اجرا شود.";return;}
+ box.innerHTML="";
+ if(!data?.length){box.textContent="هنوز در آزمونی شرکت نکرده‌ای.";return;}
+ const groups=new Map();
+ data.forEach(a=>{if(!groups.has(a.exam_id))groups.set(a.exam_id,[]);groups.get(a.exam_id).push(a);});
+ groups.forEach(items=>{
+  const graded=items.filter(x=>x.status==="graded"&&x.score!==null&&x.score!==undefined),policy=items[0].score_policy||"highest";
+  const summary=document.createElement("div");summary.className="exam";
+  const title=document.createElement("b");title.textContent=(items[0].exam_title||"آزمون")+" · نتیجهٔ نهایی";
+  const value=document.createElement("p");value.className="muted";
   if(graded.length!==items.length)value.textContent="برای محاسبهٔ نتیجهٔ نهایی، ابتدا همهٔ پاسخ‌های تشریحی باید تصحیح شوند.";
   else{const scores=graded.map(x=>Number(x.score)||0);let finalScore;if(policy==="latest")finalScore=Number(graded.slice().sort((a,b)=>new Date(b.submitted_at)-new Date(a.submitted_at))[0].score)||0;else if(policy==="average")finalScore=scores.reduce((x,y)=>x+y,0)/scores.length;else finalScore=Math.max(...scores);value.textContent=(policy==="latest"?"بر اساس آخرین نمره":policy==="average"?"بر اساس میانگین نمره‌ها":"بر اساس بالاترین نمره")+" : "+finalScore.toFixed(2)+" از "+(items[0].max_score??0);}
   summary.append(title,value);box.append(summary);
  });
- data.forEach(a=>{const d=document.createElement("div");d.className="exam";const date=a.submitted_at?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tehran"}).format(new Date(a.submitted_at)):"—";d.textContent=(a.ka_exams?.title||"آزمون")+" · تلاش "+a.attempt_no+" · تاریخ شرکت: "+date+" · "+(a.status==="graded"?(a.score+"/"+a.max_score+" · "+(a.evaluation||"")):"در انتظار تصحیح");box.append(d);});
+ data.forEach(a=>{const d=document.createElement("div");d.className="exam";const date=a.submitted_at?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tehran"}).format(new Date(a.submitted_at)):"—";d.textContent=(a.exam_title||"آزمون")+" · تلاش "+a.attempt_no+" · تاریخ شرکت: "+date+" · "+(a.status==="graded"?(a.score+"/"+a.max_score+" · "+(a.evaluation||"")):"در انتظار تصحیح");box.append(d);});
 }
+
 })();
 </script></body></html>
