@@ -124,73 +124,84 @@
     async function loadExamAttempts(){
       const box=document.getElementById("examAttemptsList");
       box.textContent="در حال دریافت پاسخ‌های آزمون...";
-      const {data,error}=await client.from("ka_exam_attempts")
-        .select("id,exam_id,student_id,answers,score,max_score,status,attempt_no,submitted_at,ka_exams(title,questions)")
-        .eq("status","submitted").order("submitted_at",{ascending:true});
-      if(error){box.textContent="دریافت پاسخ‌ها ناموفق بود: "+error.message;return;}
-      box.innerHTML="";
-      if(!data?.length){box.textContent="فعلاً پاسخ تشریحیِ در انتظار تصحیح وجود ندارد. ✅";return;}
-      data.forEach(attempt=>{
-        const card=document.createElement("article");
-        card.style.cssText="padding:15px;margin:10px 0;background:var(--panel2);border:1px solid var(--line);border-radius:12px";
-        const heading=document.createElement("b");
-        heading.textContent=(attempt.ka_exams?.title||"آزمون")+" · تلاش شمارهٔ "+attempt.attempt_no;
-        const meta=document.createElement("p");
-        meta.className="muted";
-        meta.textContent="شناسه دانش‌آموز: "+attempt.student_id.slice(0,8)+" · نمرهٔ چهارگزینه‌ای: "+(Number(attempt.score)||0)+" از "+(Number(attempt.max_score)||0);
-        card.append(heading,meta);
-        const written=[];
-        (attempt.ka_exams?.questions||[]).forEach((q,index)=>{
-          if(q.type!=="written")return;
-          const block=document.createElement("div");
-          block.style.cssText="padding:10px;margin:9px 0;border:1px solid var(--line);border-radius:9px";
-          const question=document.createElement("b");
-          question.textContent=(index+1)+". "+(q.text||"سؤال تشریحی");
-          const answer=document.createElement("p");
-          answer.style.cssText="white-space:pre-wrap;line-height:2;color:#d7e0ed";
-          answer.textContent="پاسخ دانش‌آموز: "+(attempt.answers?.[String(index)]||"بدون پاسخ");
-          const points=document.createElement("p");
-          points.className="muted";
-          points.textContent="حداکثر نمره: "+(Number(q.points)||0);
-          const field=document.createElement("input");
-          field.type="number";field.min="0";field.max=String(Math.max(0,Number(q.points)||0));field.step="0.25";field.value="0";
-          field.setAttribute("aria-label","نمره سؤال "+(index+1));
-          field.style.cssText="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:white;font:inherit";
-          block.append(question,answer,points);
-          const label=document.createElement("label");label.textContent="نمرهٔ این سؤال";label.style.cssText="display:block;margin:8px 0";
-          block.append(label,field);card.append(block);
-          written.push({index,field,max:Math.max(0,Number(q.points)||0)});
+      try{
+        const request=client.from("ka_exam_attempts")
+          .select("id,exam_id,student_id,answers,score,max_score,status,attempt_no,submitted_at,ka_exams(title,questions)")
+          .eq("status","submitted").order("submitted_at",{ascending:true}).limit(100);
+        let timer;
+        const timeout=new Promise(resolve=>{
+          timer=setTimeout(()=>resolve({data:null,error:{message:"پاسخ سرور بیش از ۱۵ ثانیه طول کشید. اتصال اینترنت یا دسترسی جدول را بررسی می‌کنیم."}}),15000);
         });
-        const evalSelect=document.createElement("select");
-        evalSelect.style.cssText="width:100%;padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:white;font:inherit";
-        [["","ارزیابی کیفی (اختیاری)"],["خیلی خوب","خیلی خوب"],["خوب","خوب"],["قابل قبول","قابل قبول"],["نیاز به تلاش بیشتر","نیاز به تلاش بیشتر"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;evalSelect.append(option);});
-        const feedback=document.createElement("textarea");
-        feedback.maxLength=2000;feedback.placeholder="بازخورد معلم برای دانش‌آموز (اختیاری)";
-        feedback.style.cssText="width:100%;min-height:75px;padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:white;font:inherit";
-        const save=document.createElement("button");save.type="button";save.className="action";save.textContent="ثبت نمره و پایان تصحیح";
-        const status=document.createElement("div");status.className="status";status.setAttribute("role","status");
-        save.addEventListener("click",async()=>{
-          let writtenScore=0,invalid=false;
-          written.forEach(item=>{
-            const value=Number(item.field.value);
-            if(!Number.isFinite(value)||value<0||value>item.max){item.field.style.borderColor="#ff7777";invalid=true;}
-            else{item.field.style.borderColor="var(--line)";writtenScore+=value;}
+        const result=await Promise.race([request,timeout]);
+        clearTimeout(timer);
+        const {data,error}=result;
+        if(error){box.textContent="دریافت پاسخ‌ها ناموفق بود: "+(error.message||"خطای نامشخص");return;}
+        box.innerHTML="";
+        if(!data?.length){box.textContent="فعلاً پاسخ تشریحیِ در انتظار تصحیح وجود ندارد. ✅";return;}
+        data.forEach(attempt=>{
+          const card=document.createElement("article");
+          card.style.cssText="padding:15px;margin:10px 0;background:var(--panel2);border:1px solid var(--line);border-radius:12px";
+          const heading=document.createElement("b");
+          heading.textContent=(attempt.ka_exams?.title||"آزمون")+" · تلاش شمارهٔ "+attempt.attempt_no;
+          const meta=document.createElement("p");
+          meta.className="muted";
+          meta.textContent="شناسه دانش‌آموز: "+String(attempt.student_id||"").slice(0,8)+" · نمرهٔ چهارگزینه‌ای: "+(Number(attempt.score)||0)+" از "+(Number(attempt.max_score)||0);
+          card.append(heading,meta);
+          const written=[];
+          (Array.isArray(attempt.ka_exams?.questions)?attempt.ka_exams.questions:[]).forEach((q,index)=>{
+            if(q.type!=="written")return;
+            const block=document.createElement("div");
+            block.style.cssText="padding:10px;margin:9px 0;border:1px solid var(--line);border-radius:9px";
+            const question=document.createElement("b");
+            question.textContent=(index+1)+". "+(q.text||"سؤال تشریحی");
+            const answer=document.createElement("p");
+            answer.style.cssText="white-space:pre-wrap;line-height:2;color:#d7e0ed";
+            answer.textContent="پاسخ دانش‌آموز: "+(attempt.answers?.[String(index)]||"بدون پاسخ");
+            const points=document.createElement("p");
+            points.className="muted";
+            points.textContent="حداکثر نمره: "+(Number(q.points)||0);
+            const field=document.createElement("input");
+            field.type="number";field.min="0";field.max=String(Math.max(0,Number(q.points)||0));field.step="0.25";field.value="0";
+            field.setAttribute("aria-label","نمره سؤال "+(index+1));
+            field.style.cssText="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:white;font:inherit";
+            block.append(question,answer,points);
+            const label=document.createElement("label");label.textContent="نمرهٔ این سؤال";label.style.cssText="display:block;margin:8px 0";
+            block.append(label,field);card.append(block);
+            written.push({index,field,max:Math.max(0,Number(q.points)||0)});
           });
-          if(invalid){status.textContent="نمرهٔ هر سؤال باید بین صفر و حداکثر نمرهٔ همان سؤال باشد.";return;}
-          save.disabled=true;status.textContent="در حال ثبت تصحیح...";
-          const totalScore=(Number(attempt.score)||0)+writtenScore;
-          const {error:updateError}=await client.from("ka_exam_attempts").update({
-            score:totalScore,status:"graded",graded_at:new Date().toISOString(),
-            evaluation:evalSelect.value||null,
-            feedback:feedback.value.trim()||"تصحیح پاسخ‌های تشریحی توسط معلم انجام شد."
-          }).eq("id",attempt.id).eq("status","submitted");
-          if(updateError){status.textContent="ثبت نمره ناموفق بود: "+updateError.message;save.disabled=false;return;}
-          status.textContent="نمره ثبت شد. نتیجهٔ نهایی: "+totalScore+" از "+(Number(attempt.max_score)||0)+" ✅";
-          save.disabled=true;
-          await loadExamAttempts();
+          const evalSelect=document.createElement("select");
+          evalSelect.style.cssText="width:100%;padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:white;font:inherit";
+          [["","ارزیابی کیفی (اختیاری)"],["خیلی خوب","خیلی خوب"],["خوب","خوب"],["قابل قبول","قابل قبول"],["نیاز به تلاش بیشتر","نیاز به تلاش بیشتر"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;evalSelect.append(option);});
+          const feedback=document.createElement("textarea");
+          feedback.maxLength=2000;feedback.placeholder="بازخورد معلم برای دانش‌آموز (اختیاری)";
+          feedback.style.cssText="width:100%;min-height:75px;padding:10px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:white;font:inherit";
+          const save=document.createElement("button");save.type="button";save.className="action";save.textContent="ثبت نمره و پایان تصحیح";
+          const status=document.createElement("div");status.className="status";status.setAttribute("role","status");
+          save.addEventListener("click",async()=>{
+            let writtenScore=0,invalid=false;
+            written.forEach(item=>{
+              const value=Number(item.field.value);
+              if(!Number.isFinite(value)||value<0||value>item.max){item.field.style.borderColor="#ff7777";invalid=true;}
+              else{item.field.style.borderColor="var(--line)";writtenScore+=value;}
+            });
+            if(invalid){status.textContent="نمرهٔ هر سؤال باید بین صفر و حداکثر نمرهٔ همان سؤال باشد.";return;}
+            save.disabled=true;status.textContent="در حال ثبت تصحیح...";
+            const totalScore=(Number(attempt.score)||0)+writtenScore;
+            const {error:updateError}=await client.from("ka_exam_attempts").update({
+              score:totalScore,status:"graded",graded_at:new Date().toISOString(),
+              evaluation:evalSelect.value||null,
+              feedback:feedback.value.trim()||"تصحیح پاسخ‌های تشریحی توسط معلم انجام شد."
+            }).eq("id",attempt.id).eq("status","submitted");
+            if(updateError){status.textContent="ثبت نمره ناموفق بود: "+updateError.message;save.disabled=false;return;}
+            status.textContent="نمره ثبت شد. نتیجهٔ نهایی: "+totalScore+" از "+(Number(attempt.max_score)||0)+" ✅";
+            save.disabled=true;
+            await loadExamAttempts();
+          });
+          card.append(evalSelect,feedback,save,status);box.append(card);
         });
-        card.append(evalSelect,feedback,save,status);box.append(card);
-      });
+      }catch(err){
+        box.textContent="خطا هنگام دریافت پاسخ‌ها: "+(err?.message||String(err));
+      }
     }
 
     async function loadTeacherMessages(){
