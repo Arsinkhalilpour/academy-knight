@@ -54,7 +54,8 @@ function jalaliToIso(dateText,timeText){
  const gy=found.getUTCFullYear(),gm=String(found.getUTCMonth()+1).padStart(2,"0"),gd=String(found.getUTCDate()).padStart(2,"0");
  return new Date(gy+"-"+gm+"-"+gd+"T"+time+":00+03:30").toISOString();
 }
-$("questions").value=JSON.stringify(sample,null,2);
+$("addQuestion").addEventListener("click",addQuestion);
+addQuestion();
 try{
  const s=await db.auth.getSession();session=s.data.session;
  if(!session){location.replace("./index.html?auth=required");return;}
