@@ -7,7 +7,7 @@
 <section id="teacherArea" class="panel hidden"><h2>✍️ ساخت آزمون جدید</h2><p class="muted">سؤال‌ها را به قالب JSON وارد کن. هر سؤال می‌تواند چهارگزینه‌ای یا تشریحی باشد. نمونهٔ آماده پایین کادر قرار دارد.</p>
 <div class="grid"><div class="field"><label>عنوان آزمون</label><input id="title" maxlength="180" placeholder="مثلاً آزمون فصل اول ریاضی"></div><div class="field"><label>درس</label><input id="subject" placeholder="ریاضی"></div></div>
 <div class="field"><label>توضیحات</label><input id="description" placeholder="راهنمای آزمون برای دانش‌آموز"></div>
-<div class="field"><label>سؤال‌ها (JSON)</label><textarea id="questions"></textarea></div><div class="field"><label>📎 فایل‌های ضمیمهٔ آزمون</label><input id="examFiles" type="file" multiple accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf,.txt,.csv,.jpg,.jpeg,.png"><div class="muted">حداکثر ۵ فایل، هرکدام تا ۱۵ مگابایت.</div></div>
+<div class="field"><label>سؤال‌های آزمون</label><p class="muted">سؤال‌ها را مثل یک فرم معمولی وارد کن؛ نیازی به نوشتن کد یا JSON نیست.</p><div id="questionEditor"></div><button type="button" id="addQuestion" class="btn secondary">➕ افزودن سؤال</button></div><div class="field"><label>📎 فایل‌های ضمیمهٔ آزمون</label><input id="examFiles" type="file" multiple accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf,.txt,.csv,.jpg,.jpeg,.png"><div class="muted">حداکثر ۵ فایل، هرکدام تا ۱۵ مگابایت.</div></div>
 <div class="grid"><div class="field"><label>روش تصحیح تشریحی</label><select id="grading"><option value="teacher">معلم</option><option value="ai">هوش مصنوعی (نیازمند اتصال سرویس تصحیح)</option></select></div><div class="field"><label>مدت آزمون (دقیقه)</label><input id="duration" type="number" min="1" max="240" value="30"></div><div class="field"><label>حداکثر دفعات شرکت</label><input id="attempts" type="number" min="1" max="20" value="1"></div><div class="field"><label>ثبت نمرهٔ نهایی</label><select id="scorePolicy"><option value="highest">بالاترین نمره</option><option value="latest">آخرین نمره</option><option value="average">میانگین</option></select></div><div class="field"><label>تاریخ شروع آزمون (شمسی، اختیاری)</label><input id="startsDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۸/۲۸"></div><div class="field"><label>ساعت شروع آزمون</label><input id="startsTime" type="time" value="08:00"></div><div class="field"><label>تاریخ پایان / مهلت شرکت (شمسی، اختیاری)</label><input id="endsDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۸/۲۹"></div><div class="field"><label>ساعت پایان / مهلت شرکت</label><input id="endsTime" type="time" value="23:59"></div></div>
 <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:12px 0"><input id="publish" type="checkbox" style="width:auto"> پس از ذخیره، آزمون منتشر شود</label>
 <button id="save" class="btn">ذخیرهٔ آزمون</button><div id="createStatus" class="status"></div></section>
@@ -19,7 +19,27 @@
 const URL="https://rdsermutogewhcdsyoon.supabase.co",KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi",db=supabase.createClient(URL,KEY),FILE_BUCKET="ka-exam-files";
 const $=id=>document.getElementById(id),say=(id,msg)=>$(id).textContent=msg;
 let session,profile,currentExam,examTimer=null,examDeadline=0,submittingAttempt=false;
-const sample=[{type:"mcq",text:"حاصل ۲ + ۲ چیست؟",options:["۳","۴","۵","۶"],answer:1,points:2},{type:"written",text:"روش حل خود را توضیح بده.",points:3}];
+let questionCount=0;
+ function addQuestion(){
+  const id=++questionCount,card=document.createElement("div");card.className="exam question-card";card.dataset.qid=id;
+  card.innerHTML='<div class="row"><b>سؤال '+id+'</b><button type="button" class="btn secondary remove-question">حذف سؤال</button></div><div class="field"><label>متن سؤال</label><textarea class="q-text" placeholder="مثلاً حاصل ۲ + ۲ چیست؟" style="direction:rtl;text-align:right"></textarea></div><div class="grid"><div class="field"><label>نوع سؤال</label><select class="q-type"><option value="mcq">چهارگزینه‌ای</option><option value="written">تشریحی</option></select></div><div class="field"><label>بارم سؤال</label><input class="q-points" type="number" min="1" value="2"></div></div><div class="q-options"><div class="grid"><div class="field"><label>گزینه ۱</label><input class="q-option" placeholder="گزینه اول"></div><div class="field"><label>گزینه ۲</label><input class="q-option" placeholder="گزینه دوم"></div><div class="field"><label>گزینه ۳</label><input class="q-option" placeholder="گزینه سوم"></div><div class="field"><label>گزینه ۴</label><input class="q-option" placeholder="گزینه چهارم"></div></div><div class="field"><label>پاسخ صحیح</label><select class="q-answer"><option value="0">گزینه ۱</option><option value="1">گزینه ۲</option><option value="2">گزینه ۳</option><option value="3">گزینه ۴</option></select></div></div>';
+  $("questionEditor").append(card);
+  card.querySelector(".remove-question").onclick=()=>{card.remove();renumberQuestions();};
+  card.querySelector(".q-type").onchange=e=>{card.querySelector(".q-options").style.display=e.target.value==="mcq"?"block":"none";};
+ }
+ function renumberQuestions(){document.querySelectorAll(".question-card").forEach((x,i)=>x.querySelector("b").textContent="سؤال "+(i+1));}
+ function buildQuestions(){
+  const cards=[...document.querySelectorAll(".question-card")];
+  if(!cards.length)throw new Error("حداقل یک سؤال اضافه کن.");
+  return cards.map((card,i)=>{
+   const text=card.querySelector(".q-text").value.trim(),type=card.querySelector(".q-type").value,points=Number(card.querySelector(".q-points").value);
+   if(!text||!Number.isFinite(points)||points<=0)throw new Error("متن و بارم سؤال "+(i+1)+" را کامل کن.");
+   if(type==="written")return {type,text,points};
+   const options=[...card.querySelectorAll(".q-option")].map(x=>x.value.trim());
+   if(options.some(x=>!x))throw new Error("هر چهار گزینه سؤال "+(i+1)+" را کامل کن.");
+   return {type,text,options,answer:Number(card.querySelector(".q-answer").value),points};
+  });
+ }
 const jalaliFormatter=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"UTC"});
 function jalaliToIso(dateText,timeText){
  if(!dateText.trim())return null;
@@ -63,7 +83,7 @@ async function loadTeacherExams(){
 $("save").addEventListener("click",async()=>{
  const btn=$("save");btn.disabled=true;say("createStatus","در حال ذخیره...");
  try{
-  const questions=JSON.parse($("questions").value);const files=Array.from($("examFiles").files||[]);if(files.length>5)throw new Error("حداکثر ۵ فایل مجاز است.");for(const f of files){if(f.size>15*1024*1024)throw new Error("حجم فایل بیش از ۱۵ مگابایت است: "+f.name);}
+  const questions=buildQuestions();const files=Array.from($("examFiles").files||[]);if(files.length>5)throw new Error("حداکثر ۵ فایل مجاز است.");for(const f of files){if(f.size>15*1024*1024)throw new Error("حجم فایل بیش از ۱۵ مگابایت است: "+f.name);}
   if(!Array.isArray(questions)||!questions.length)throw new Error("حداقل یک سؤال لازم است.");
   questions.forEach((q,i)=>{if(!q.text||!Number(q.points)||Number(q.points)<=0)throw new Error("متن و بارم سؤال "+(i+1)+" را بررسی کن.");if(q.type==="mcq"&&(!Array.isArray(q.options)||q.options.length!==4||!Number.isInteger(q.answer)||q.answer<0||q.answer>3))throw new Error("سؤال چهارگزینه‌ای "+(i+1)+" باید ۴ گزینه و شماره پاسخ درست از ۰ تا ۳ داشته باشد.");if(!["mcq","written"].includes(q.type))throw new Error("نوع سؤال "+(i+1)+" باید mcq یا written باشد.");});
   const starts=jalaliToIso($("startsDate").value,$("startsTime").value),ends=jalaliToIso($("endsDate").value,$("endsTime").value);
