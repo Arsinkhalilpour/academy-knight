@@ -12,7 +12,7 @@
   <div class="field"><label for="academyFile">انتخاب فایل (حداکثر 20 مگابایت)</label><input id="academyFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.mp4,.ppt,.pptx,.doc,.docx,.txt"></div>
   <button class="action" id="uploadBtn" type="button">بارگذاری فایل</button>
   <div class="status" id="uploadStatus" role="status"></div>
-</div></section><section class="section"><h2>محتوای اخیر من</h2><table class="table"><thead><tr><th>عنوان</th><th>درس</th><th>نوع فایل</th><th>وضعیت</th></tr></thead><tbody id="fileRows"><tr><td colspan="4" class="empty">در حال دریافت فایل‌ها...</td></tr></tbody></table></section><section class="section" id="teacherMessages"><h2>پیام‌های دانش‌آموزان 💬</h2><p class="muted">پیام‌های ارسال‌شده به خانم سلیمی را ببین و پاسخ بده.</p><button class="action" id="refreshTeacherMessages" type="button">به‌روزرسانی پیام‌ها</button><div id="teacherMessagesList" class="upload" style="text-align:right">در حال دریافت پیام‌ها...</div></section><section class="section"><h2>کارت تلاش دانش‌آموزان ✦</h2><p class="muted">هر ۱۰ کارت تلاش معلم برای یک دانش‌آموز، یک لوح تقدیر صادر می‌کند.</p><div class="field"><label for="awardStudent">انتخاب دانش‌آموز</label><select id="awardStudent"><option value="">در حال دریافت فهرست دانش‌آموزان...</option></select></div><div class="field"><label for="awardNote">یادداشت تشویقی (اختیاری)</label><input id="awardNote" maxlength="500" placeholder="مثلاً تلاش خوب در حل تمرین‌ها"></div><button class="action" id="awardStudentBtn" type="button">ثبت یک کارت تلاش</button><div class="status" id="awardStatus" role="status"></div></section><footer class="footer">KNIGHT ACADEMY · پنل معلم</footer></main>
+</div></section><section class="section"><h2>محتوای اخیر من</h2><table class="table"><thead><tr><th>عنوان</th><th>درس</th><th>نوع فایل</th><th>وضعیت</th></tr></thead><tbody id="fileRows"><tr><td colspan="4" class="empty">در حال دریافت فایل‌ها...</td></tr></tbody></table></section><section class="section" id="teacherMessages"><h2>پیام‌های دانش‌آموزان 💬</h2><p class="muted">پیام‌های ارسال‌شده به خانم سلیمی را ببین و پاسخ بده.</p><button class="action" id="refreshTeacherMessages" type="button">به‌روزرسانی پیام‌ها</button><div id="teacherMessagesList" class="upload" style="text-align:right">در حال دریافت پیام‌ها...</div></section><section class="section"><h2>کارت تلاش دانش‌آموزان ✦</h2><p class="muted">هر ۱۰ کارت تلاش معلم برای یک دانش‌آموز، یک لوح تقدیر صادر می‌کند.</p><div class="field"><label for="awardStudent">انتخاب دانش‌آموز</label><select id="awardStudent"><option value="">در حال دریافت فهرست دانش‌آموزان...</option></select></div><div class="field"><label for="awardNote">یادداشت تشویقی (اختیاری)</label><input id="awardNote" maxlength="500" placeholder="مثلاً تلاش خوب در حل تمرین‌ها"></div><div style="display:flex;gap:9px;flex-wrap:wrap"><button class="action" id="awardStudentBtn" type="button">ثبت یک کارت تلاش</button><button class="action" id="revokeStudentBtn" type="button" style="background:#b94b55;color:white">پس‌گرفتن آخرین کارت من</button></div><div class="status" id="awardStatus" role="status"></div></section><footer class="footer">KNIGHT ACADEMY · پنل معلم</footer></main>
 <style>body{visibility:hidden}body.auth-ready{visibility:visible}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -151,6 +151,23 @@
       (data||[]).forEach(student=>{const option=document.createElement("option");option.value=student.student_id;option.textContent=(student.full_name||"بدون نام")+" — "+(student.email||"");select.append(option);});
       if(!data?.length)select.innerHTML='<option value="">هنوز دانش‌آموز تأییدشده‌ای وجود ندارد</option>';
     }
+
+    document.getElementById("revokeStudentBtn").addEventListener("click",async()=>{
+      const studentId=document.getElementById("awardStudent").value;
+      const out=document.getElementById("awardStatus");
+      const button=document.getElementById("revokeStudentBtn");
+      if(!studentId){out.textContent="ابتدا یک دانش‌آموز انتخاب کن.";return;}
+      if(!confirm("آخرین کارت تلاشی که خودت به این دانش‌آموز داده‌ای پس گرفته شود؟"))return;
+      button.disabled=true;out.textContent="در حال پس‌گرفتن کارت...";
+      try{
+        const {data,error}=await client.rpc("ka_revoke_latest_effort_card",{target_student:studentId});
+        if(error)throw error;
+        out.textContent="کارت با موفقیت پس گرفته شد. کارت‌های باقی‌مانده: "+data.card_total+"؛ لوح‌های تقدیر: "+data.certificate_total+".";
+        const {count}=await client.from("ka_effort_awards").select("id",{count:"exact",head:true}).eq("awarded_by",session.user.id);
+        document.getElementById("teacherAwardCount").textContent=count??0;
+      }catch(err){out.textContent="پس‌گرفتن کارت ناموفق بود: "+(err.message||"خطای نامشخص");}
+      finally{button.disabled=false;}
+    });
 
     document.getElementById("awardStudentBtn").addEventListener("click",async()=>{
       const select=document.getElementById("awardStudent");const studentId=select.value;const note=document.getElementById("awardNote").value.trim();const button=document.getElementById("awardStudentBtn");const out=document.getElementById("awardStatus");
