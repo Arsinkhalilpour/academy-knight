@@ -397,3 +397,70 @@ grant execute on function public.ka_admin_list_people() to authenticated;
 grant execute on function public.ka_admin_set_teacher_role(uuid, text) to authenticated;
 grant execute on function public.ka_staff_list_students() to authenticated;
 grant execute on function public.ka_award_effort_card(uuid, text) to authenticated;
+
+ 
+-- Revoke the latest effort card awarded by the currently signed-in staff member.
+create or replace function public.ka_revoke_latest_effort_card(target_student uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  actor_role text;
+  removed_id uuid;
+  card_total integer;
+  certificate_total integer;
+  milestone integer;
+begin
+  select p.role::text into actor_role
+  from public.ka_profiles p
+  where p.id = auth.uid() and p.approved is true
+    and p.role::text in ('teacher', 'admin');
+  if actor_role is null then
+    raise exception 'فقط معلم یا مدیر تأییدشده می‌تواند کارت را پس بگیرد.' using errcode = '42501';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext(target_student::text));
+  delete from public.ka_effort_awards a
+  where a.id = (
+    select a2.id from public.ka_effort_awards a2
+    where a2.student_id = target_student
+      and a2.awarded_by = auth.uid()
+      and a2.awarder_role = actor_role
+    order by a2.created_at desc, a2.id desc
+    limit 1
+  )
+  returning id into removed_id;
+
+  if removed_id is null then
+    raise exception 'کارت قابل پس‌گرفتن از طرف شما برای این دانش‌آموز پیدا نشد.';
+  end if;
+
+  select count(*)::integer into card_total
+  from public.ka_effort_awards
+  where student_id = target_student and awarder_role = actor_role;
+
+  milestone := case when actor_role = 'teacher'
+    then floor(card_total::numeric / 10)::integer
+    else card_total end;
+
+  delete from public.ka_effort_certificates
+  where student_id = target_student
+    and source_role = actor_role
+    and milestone_number > milestone;
+
+  select count(*)::integer into certificate_total
+  from public.ka_effort_certificates
+  where student_id = target_student;
+
+  return jsonb_build_object(
+    'removed', true,
+    'card_total', card_total,
+    'certificate_total', certificate_total
+  );
+end;
+$$;
+
+revoke all on function public.ka_revoke_latest_effort_card(uuid) from public, anon;
+grant execute on function public.ka_revoke_latest_effort_card(uuid) to authenticated;
