@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>آزمون‌ها | آکادمی شوالیه</title><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>آزمون‌ها | آکادمی شوالیه</title><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.9.0/mammoth.browser.min.js"></script><script src="https://cdn.jsdelivr.net/gh/Alpaq92/JSDoc@main/src/docToText.js"></script>
 <style>
 :root{--bg:#090e18;--panel:#121d2d;--panel2:#19283d;--line:#2b3b53;--gold:#e8bd5b;--text:#f4f6fb;--muted:#9eacc0}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif}.wrap{max-width:1050px;margin:auto;padding:22px}.top,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.brand{font-weight:800;font-size:18px}.brand small{display:block;color:var(--muted);font-size:10px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}.panel h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:12px;line-height:2}.field{display:grid;gap:6px;margin:11px 0}.field label{font-size:12px;color:var(--muted)}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);font:inherit;font-size:12px}textarea{min-height:140px;direction:ltr;text-align:left}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.btn{border:0;border-radius:9px;background:var(--gold);color:#171717;padding:11px 17px;font:800 12px Vazirmatn;cursor:pointer}.btn.secondary{background:#26364d;color:white;border:1px solid var(--line)}.btn:disabled{opacity:.5}.status{font-size:12px;color:var(--gold);line-height:2;white-space:pre-wrap}.exam{padding:14px;margin:10px 0;background:var(--panel2);border:1px solid var(--line);border-radius:12px}.q{padding:12px;margin:10px 0;background:#0e1725;border-radius:10px}.q label{display:block;margin:7px 0;font-size:13px}.hidden{display:none!important}.pill{font-size:10px;color:var(--gold);border:1px solid #66552e;padding:4px 8px;border-radius:20px}@media(max-width:650px){.grid{grid-template-columns:1fr}.wrap{padding:14px}}
 </style></head><body><main class="wrap"><header class="top"><div class="brand">♞ آکادمی شوالیه<small>سامانهٔ آزمون و تمرین</small></div><div class="row"><span id="who" class="pill">در حال بررسی حساب...</span><a class="btn secondary" href="./teacher.html" id="back">بازگشت به پنل</a></div></header>
@@ -99,11 +99,22 @@ $("save").addEventListener("click",async()=>{
   const attachments=[];
   try{
    for(const f of files){
+    const ext=f.name.split(".").pop().toLowerCase();
+    let extractedText=null;
+    if(ext==="docx"){
+     if(!window.mammoth)throw new Error("ابزار خواندن DOCX بارگذاری نشد؛ صفحه را تازه‌سازی کن.");
+     const result=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});
+     extractedText=(result.value||"").trim();
+    }else if(ext==="doc"){
+     if(typeof window.docToText!=="function")throw new Error("ابزار خواندن DOC بارگذاری نشد؛ صفحه را تازه‌سازی کن.");
+     extractedText=(window.docToText(await f.arrayBuffer())||"").trim();
+    }
+    if((ext==="doc"||ext==="docx")&&!extractedText)throw new Error("متنی از فایل Word استخراج نشد: "+f.name+"؛ ممکن است فایل اسکن‌شده، رمزدار یا خراب باشد.");
     const safeName=f.name.split("/").join("_").split("\\").join("_");
     const path=created.id+"/"+crypto.randomUUID()+"-"+safeName;
     const {error:uploadError}=await db.storage.from(FILE_BUCKET).upload(path,f,{upsert:false});
     if(uploadError)throw uploadError;
-    attachments.push({name:f.name,path,size:f.size});
+    attachments.push({name:f.name,path,size:f.size,...(extractedText?{text:extractedText,kind:"word-text"}:{})});
    }
    if(attachments.length){const {error:updateError}=await db.from("ka_exams").update({attachments}).eq("id",created.id);if(updateError)throw updateError;}
   }catch(fileError){
@@ -121,7 +132,7 @@ async function loadStudentExams(){
  const box=$("examList");box.innerHTML="";
  if(!data?.length){box.textContent="فعلاً آزمون فعالی وجود ندارد.";return;}
  for(const e of data){const d=document.createElement("div");d.className="exam";const h=document.createElement("b");h.textContent=e.title+" · "+e.subject;const p=document.createElement("p");p.className="muted";p.textContent=e.description+" | "+e.duration_minutes+" دقیقه | حداکثر "+e.max_attempts+" بار";const b=document.createElement("button");b.className="btn";const now=Date.now(),start=e.starts_at?new Date(e.starts_at).getTime():0,end=e.ends_at?new Date(e.ends_at).getTime():Infinity;let availability="";if(start&&now<start){b.disabled=true;b.textContent="هنوز شروع نشده";availability="شروع: "+new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(start));}else if(now>end){b.disabled=true;b.textContent="مهلت آزمون تمام شده";availability="مهلت شرکت به پایان رسیده است.";}else{b.textContent="شروع آزمون";}if(availability){const time=document.createElement("div");time.className="muted";time.textContent=availability;p.append(document.createElement("br"),time);}b.onclick=()=>startExam(e);d.append(h,p);
- if(e.attachments?.length){const filesBox=document.createElement("div");filesBox.className="muted";filesBox.textContent="📎 فایل‌های آزمون:";for(const f of e.attachments){const link=document.createElement("a");link.textContent="⬇️ "+f.name;link.href="#";link.style.display="block";link.style.color="var(--gold)";link.onclick=async ev=>{ev.preventDefault();link.textContent="در حال آماده‌سازی دانلود...";const {data,error}=await db.storage.from(FILE_BUCKET).createSignedUrl(f.path,3600);if(error){link.textContent="خطا در دریافت فایل";return;}const a=document.createElement("a");a.href=data.signedUrl;a.download=f.name;a.target="_blank";a.click();link.textContent="⬇️ "+f.name;};filesBox.append(link);}d.append(filesBox);}
+  if(e.attachments?.length){const filesBox=document.createElement("div");filesBox.className="muted";for(const f of e.attachments){if(f.kind==="word-text"&&f.text){const article=document.createElement("article");article.className="exam";const heading=document.createElement("b");heading.textContent="📄 "+f.name.replace(/\\.(docx?)$/i,"");const body=document.createElement("div");body.style.whiteSpace="pre-wrap";body.style.direction="rtl";body.style.textAlign="right";body.style.marginTop="10px";body.textContent=f.text;article.append(heading,body);filesBox.append(article);}else{const link=document.createElement("a");link.textContent="⬇️ "+f.name;link.href="#";link.style.display="block";link.style.color="var(--gold)";link.onclick=async ev=>{ev.preventDefault();link.textContent="در حال آماده‌سازی دانلود...";const {data,error}=await db.storage.from(FILE_BUCKET).createSignedUrl(f.path,3600);if(error){link.textContent="خطا در دریافت فایل";return;}const a=document.createElement("a");a.href=data.signedUrl;a.download=f.name;a.target="_blank";a.click();link.textContent="⬇️ "+f.name;};filesBox.append(link);}}d.append(filesBox);}
  d.append(b);box.append(d);}
 }
 async function startExam(e){
