@@ -145,6 +145,10 @@ document.getElementById("login").addEventListener("submit",async e=>{
    return;
   }
   const destinations={creator:"creator.html",admin:"admin.html",teacher:"teacher.html",student:"student.html"};
+  const {data:chatProfile,error:chatProfileError}=await client.from("ka_chat_profiles").select("display_name,username,bio,avatar_url").eq("user_id",data.user.id).maybeSingle();
+  if(chatProfileError)throw new Error("پروفایل تکمیلی خوانده نشد: "+chatProfileError.message);
+  const complete=!!(chatProfile&&chatProfile.display_name?.trim()&&chatProfile.username?.trim()&&chatProfile.bio?.trim()&&chatProfile.avatar_url?.trim());
+  if(!complete){window.location.assign("complete-profile.html?next="+encodeURIComponent(destinations[profile.role]||"student.html"));return;}
   if(!destinations[profile.role]){
    await client.auth.signOut();
    showStatus("این حساب اجازه ورود به پنل‌ها را ندارد.",true);
