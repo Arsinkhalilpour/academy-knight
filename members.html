@@ -26,7 +26,7 @@ h1{font-size:25px;margin:0}.muted{color:var(--muted);font-size:12px}.btn{border:
 </main>
 <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="profileName"><div class="profile"><img id="profileAvatar" class="avatar" alt="عکس پروفایل"><h2 id="profileName"></h2><div id="profileRole" class="role"></div><div id="profileUsername" class="muted"></div><p id="profileBio"></p><button id="close" class="btn">بستن</button></div></div>
 <script>
-const URL="https://rdsermutogewhcdsyoon.supabase.co",KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
+const SUPABASE_URL="https://rdsermutogewhcdsyoon.supabase.co",KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
 const $=id=>document.getElementById(id);
 const roleFa={student:"دانش‌آموز",teacher:"معلم",admin:"مدیر",creator:"Creator"};let people=[],db=null;
 function loadSupabase(){
@@ -43,7 +43,7 @@ function loadSupabase(){
 async function boot(){
  $("status").textContent="در حال بارگذاری ابزار اتصال...";
  await loadSupabase();
- db=window.supabase.createClient(URL,KEY);
+ db=window.supabase.createClient(SUPABASE_URL,KEY);
  $("status").textContent="۱) در حال بررسی ورود...";
  const {data:{session},error:sessionError}=await db.auth.getSession();
  if(sessionError)throw new Error("بررسی ورود: "+sessionError.message);
