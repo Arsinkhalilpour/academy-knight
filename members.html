@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d18">
+<title>اعضای آکادمی | آکادمی شوالیه</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#090e18;--panel:#121d2d;--panel2:#19283d;--line:#2b3b53;--gold:#e8bd5b;--text:#f4f6fb;--muted:#9eacc0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#1b2b43,transparent 40%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif}
+.wrap{width:min(1100px,94%);margin:28px auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:25px;margin:0}.muted{color:var(--muted);font-size:12px}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 15px;border-radius:12px;text-decoration:none;font:700 12px Vazirmatn;cursor:pointer}
+.field{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:13px}
+.person{display:flex;align-items:center;gap:12px;text-align:right;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel);cursor:pointer;min-width:0}
+.person:hover{border-color:var(--gold);background:var(--panel2)}
+.avatar{width:58px;height:58px;flex:0 0 58px;border-radius:50%;object-fit:cover;background:#26364b;border:1px solid var(--line)}
+.info{min-width:0}.info b,.info small,.info span{display:block;overflow-wrap:anywhere}.info small{color:var(--muted);font-size:11px;margin-top:3px}.role{color:var(--gold);font-size:11px}
+.status{padding:14px;border-radius:12px;background:var(--panel);color:var(--muted);margin:12px 0}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal.open{display:flex}.profile{width:min(430px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center}.profile .avatar{width:104px;height:104px;margin:0 auto 10px;display:block}.profile h2{margin:6px 0}.profile p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div><h1>👥 اعضای آکادمی</h1><div class="muted">پروفایل اعضای تأییدشدهٔ آکادمی شوالیه</div></div><a id="back" class="btn" href="./index.html">بازگشت به پنل</a></header>
+<input id="search" class="field" placeholder="جست‌وجوی نام یا نام کاربری..." autocomplete="off">
+<div id="status" class="status">در حال بررسی حساب و دریافت اعضا...</div><section id="people" class="grid"></section>
+</main>
+<div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="profileName"><div class="profile"><img id="profileAvatar" class="avatar" alt="عکس پروفایل"><h2 id="profileName"></h2><div id="profileRole" class="role"></div><div id="profileUsername" class="muted"></div><p id="profileBio"></p><button id="close" class="btn">بستن</button></div></div>
+<script>
+const URL="https://rdsermutogewhcdsyoon.supabase.co",KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi",db=supabase.createClient(URL,KEY);
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const roleFa={student:"دانش‌آموز",teacher:"معلم",admin:"مدیر",creator:"Creator"};let people=[];
+async function boot(){
+ const {data:{session}}=await db.auth.getSession();if(!session){location.replace("./index.html?auth=required");return}
+ const {data:p,error}=await db.from("ka_profiles").select("role,approved").eq("id",session.user.id).single();
+ if(error||!p||p.approved!==true){location.replace("./index.html?auth=denied");return}
+ const pages={student:"student.html",teacher:"teacher.html",admin:"admin.html",creator:"creator.html"};$("back").href="./"+(pages[p.role]||"index.html");
+ const {data:profiles,error:profileError}=await db.from("ka_chat_profiles").select("user_id,display_name,username,bio,avatar_url").order("display_name");
+ if(profileError)throw profileError;
+ const ids=(profiles||[]).map(x=>x.user_id);
+ const {data:roles,error:roleError}=ids.length?await db.rpc("ka_chat_get_roles",{user_ids:ids}):{data:[],error:null};
+ if(roleError)throw roleError;
+ const roleMap=new Map((roles||[]).map(x=>[x.user_id,x.role]));
+ people=(profiles||[]).filter(x=>roleMap.has(x.user_id)).map(x=>({...x,role:roleMap.get(x.user_id)}));
+ render();$("status").textContent=people.length?people.length+" عضو تأییدشده":"هنوز پروفایل تکمیل‌شده‌ای برای نمایش وجود ندارد.";
+}
+function render(){
+ const q=$("search").value.trim().toLowerCase(),list=$("people");
+ const rows=people.filter(x=>(x.display_name+" "+x.username).toLowerCase().includes(q));
+ list.innerHTML="";
+ rows.forEach(x=>{
+  const card=document.createElement("button");card.type="button";card.className="person";
+  const img=document.createElement("img");img.className="avatar";img.alt="عکس پروفایل";img.src=x.avatar_url||"";
+  const info=document.createElement("div");info.className="info";
+  const name=document.createElement("b");name.textContent=x.display_name;
+  const role=document.createElement("span");role.className="role";role.textContent=roleFa[x.role]||"عضو";
+  const detail=document.createElement("small");detail.textContent="@"+x.username+" · "+(x.bio||"بدون توضیحات");
+  info.append(name,role,detail);card.append(img,info);card.onclick=()=>openProfile(x);list.append(card);
+ });
+ if(!rows.length)list.innerHTML='<div class="status">نتیجه‌ای پیدا نشد.</div>';
+}
+function openProfile(x){$("profileAvatar").src=x.avatar_url||"";$("profileName").textContent=x.display_name;$("profileRole").textContent=roleFa[x.role]||"عضو";$("profileUsername").textContent="@"+x.username;$("profileBio").textContent=x.bio||"این عضو توضیحی برای پروفایلش ننوشته است.";$("modal").classList.add("open")}
+$("search").addEventListener("input",render);$("close").onclick=()=>$("modal").classList.remove("open");$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("open")});
+boot().catch(e=>{$("status").textContent="دریافت اعضا ناموفق بود: "+(e.message||"خطای نامشخص")});
+</script></body></html>
