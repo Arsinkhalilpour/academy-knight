@@ -30,12 +30,22 @@ const URL="https://rdsermutogewhcdsyoon.supabase.co",KEY="sb_publishable_kybJ2B3
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const roleFa={student:"دانش‌آموز",teacher:"معلم",admin:"مدیر",creator:"Creator"};let people=[];
 async function boot(){
- const {data:{session}}=await db.auth.getSession();if(!session){location.replace("./index.html?auth=required");return}
+ $("status").textContent="۱) در حال بررسی ورود...";
+ const {data:{session},error:sessionError}=await db.auth.getSession();
+ if(sessionError)throw new Error("بررسی ورود: "+sessionError.message);
+ if(!session){location.replace("./index.html?auth=required");return}
+ $("status").textContent="۲) در حال بررسی سطح دسترسی...";
  const {data:p,error}=await db.from("ka_profiles").select("role,approved").eq("id",session.user.id).single();
- if(error||!p||p.approved!==true){location.replace("./index.html?auth=denied");return}
+ if(error)throw new Error("خواندن پروفایل: "+error.message);
+ if(!p||p.approved!==true){location.replace("./index.html?auth=denied");return}
  const pages={student:"student.html",teacher:"teacher.html",admin:"admin.html",creator:"creator.html"};$("back").href="./"+(pages[p.role]||"index.html");
+ if(p.role==="student"){
+  db.rpc("ka_log_student_activity",{p_page_path:"members.html",p_page_title:document.title,p_section_title:"بازدید صفحه اعضای آکادمی"}).then(({error:e})=>{if(e)console.debug("Activity log:",e.message)});
+  const notice=document.createElement("div");notice.textContent="اطلاع‌رسانی: بازدید صفحه‌ها و بخش‌های آکادمی برای گزارش Creator ثبت می‌شود؛ محتوای پیام‌ها، متن فرم‌ها و نشانی IP ثبت نمی‌شود.";notice.style.cssText="padding:8px 12px;margin:8px auto;width:min(1100px,94%);border:1px solid #8d713b;border-radius:10px;background:#17263b;color:#f4e3b4;font:11px Vazirmatn,Tahoma,sans-serif;line-height:1.9;text-align:center";document.body.prepend(notice);
+ }
+ $("status").textContent="۳) در حال دریافت فهرست اعضا...";
  const {data:members,error:membersError}=await db.rpc("ka_members_directory_v1");
- if(membersError)throw membersError;
+ if(membersError)throw new Error("دریافت فهرست اعضا: "+membersError.message);
  people=(members||[]).map(x=>({...x,username:x.username||""}));
  render();$("status").textContent=people.length?people.length+" عضو تأییدشده":"هنوز عضوی برای نمایش وجود ندارد.";
 }
@@ -57,24 +67,4 @@ function render(){
 function openProfile(x){$("profileAvatar").src=x.avatar_url||"";$("profileName").textContent=x.display_name;$("profileRole").textContent=roleFa[x.role]||"عضو";$("profileUsername").textContent="@"+x.username;$("profileBio").textContent=x.bio||"این عضو توضیحی برای پروفایلش ننوشته است.";$("modal").classList.add("open")}
 $("search").addEventListener("input",render);$("close").onclick=()=>$("modal").classList.remove("open");$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("open")});
 boot().catch(e=>{$("status").textContent="دریافت اعضا ناموفق بود: "+(e.message||"خطای نامشخص")});
-</script><script>
-/* Student-only page and section visit log. No IP, message body, or form values are collected. */
-(function(){
- const trackerUrl="https://rdsermutogewhcdsyoon.supabase.co",trackerKey="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
- async function begin(){
-  if(!window.supabase?.createClient)return;
-  const trackerClient=window.supabase.createClient(trackerUrl,trackerKey);
-  const {data:{session}}=await trackerClient.auth.getSession();if(!session)return;
-  const {data:profile,error}=await trackerClient.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle();
-  if(error||!profile||profile.role!=="student"||profile.approved!==true)return;
-  const pagePath=(location.pathname.split("/").pop()||"members.html").slice(0,120),pageTitle=(document.title||"آکادمی شوالیه").slice(0,160),lastSent=new Map();
-  function logSection(label){const section=String(label||"").replace(/\s+/g," ").trim().slice(0,160);if(!section)return;const now=Date.now(),last=lastSent.get(section)||0;if(now-last<12000)return;lastSent.set(section,now);trackerClient.rpc("ka_log_student_activity",{p_page_path:pagePath,p_page_title:pageTitle,p_section_title:section}).then(({error:e})=>{if(e)console.debug("Activity logging unavailable:",e.message)});}
-  logSection("بازدید صفحه");
-  const targets=document.querySelectorAll("main section, main article, main h2, main h3, .panel h2, .section-title");
-  if("IntersectionObserver" in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(!entry.isIntersecting)return;const root=entry.target,heading=root.matches("h2,h3,.section-title")?root:root.querySelector("h1,h2,h3,.section-title"),label=heading?.textContent||root.getAttribute("aria-label")||root.id;if(label)logSection(label)}),{threshold:.35});targets.forEach(el=>observer.observe(el));}
-  document.addEventListener("click",event=>{const control=event.target.closest('a[href], [role="tab"], .tab, [data-target], [data-panel], [data-mode]');if(!control)return;const label=control.getAttribute("aria-label")||control.textContent||control.getAttribute("href")||"بخش آکادمی",container=control.closest("section[id], .panel"),heading=container?.querySelector("h1,h2,h3");logSection((heading?.textContent?heading.textContent+" — ":"")+label)});
-  const notice=document.createElement("div");notice.textContent="اطلاع‌رسانی: بازدید صفحه‌ها و بخش‌های آکادمی برای گزارش Creator ثبت می‌شود؛ محتوای پیام‌ها، متن فرم‌ها و نشانی IP ثبت نمی‌شود.";notice.style.cssText="padding:8px 12px;margin:8px auto;width:min(1100px,94%);border:1px solid #8d713b;border-radius:10px;background:#17263b;color:#f4e3b4;font:11px Vazirmatn,Tahoma,sans-serif;line-height:1.9;text-align:center;position:relative;z-index:2";document.body.prepend(notice);
- }
- begin().catch(error=>console.debug("Activity tracker unavailable:",error));
-})();
 </script></body></html>
