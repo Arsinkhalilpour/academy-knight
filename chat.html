@@ -80,4 +80,4 @@ $("deleteGroup").onclick=async()=>{if(!selected||selected.type!=="group"||select
 
 $("back").addEventListener("click",()=>{const destinations={student:"./student.html",teacher:"./teacher.html",admin:"./admin.html",creator:"./creator.html"};const target=destinations[String(role||"").toLowerCase()]||"./index.html";window.location.assign(new URL(target,window.location.href).href)});
 boot().catch(e=>{document.body.innerHTML="<p style='padding:30px;color:white'>خطا در راه‌اندازی پیام‌رسان: "+esc(e.message)+"</p>"});
-</script></body></html>
+</script><a href="./members.html" style="position:fixed;left:18px;bottom:74px;z-index:9999;background:#17263b;color:#f4f6fb;padding:12px 17px;border-radius:999px;text-decoration:none;font:700 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 8px 25px #0006">👥 اعضای آکادمی</a></body></html>
