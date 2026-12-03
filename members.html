@@ -34,14 +34,10 @@ async function boot(){
  const {data:p,error}=await db.from("ka_profiles").select("role,approved").eq("id",session.user.id).single();
  if(error||!p||p.approved!==true){location.replace("./index.html?auth=denied");return}
  const pages={student:"student.html",teacher:"teacher.html",admin:"admin.html",creator:"creator.html"};$("back").href="./"+(pages[p.role]||"index.html");
- const {data:profiles,error:profileError}=await db.from("ka_chat_profiles").select("user_id,display_name,username,bio,avatar_url").order("display_name");
- if(profileError)throw profileError;
- const ids=(profiles||[]).map(x=>x.user_id);
- const {data:roles,error:roleError}=ids.length?await db.rpc("ka_chat_get_roles",{user_ids:ids}):{data:[],error:null};
- if(roleError)throw roleError;
- const roleMap=new Map((roles||[]).map(x=>[x.user_id,x.role]));
- people=(profiles||[]).filter(x=>roleMap.has(x.user_id)).map(x=>({...x,role:roleMap.get(x.user_id)}));
- render();$("status").textContent=people.length?people.length+" عضو تأییدشده":"هنوز پروفایل تکمیل‌شده‌ای برای نمایش وجود ندارد.";
+ const {data:members,error:membersError}=await db.rpc("ka_members_directory_v1");
+ if(membersError)throw membersError;
+ people=(members||[]).map(x=>({...x,username:x.username||""}));
+ render();$("status").textContent=people.length?people.length+" عضو تأییدشده":"هنوز عضوی برای نمایش وجود ندارد.";
 }
 function render(){
  const q=$("search").value.trim().toLowerCase(),list=$("people");
@@ -53,7 +49,7 @@ function render(){
   const info=document.createElement("div");info.className="info";
   const name=document.createElement("b");name.textContent=x.display_name;
   const role=document.createElement("span");role.className="role";role.textContent=roleFa[x.role]||"عضو";
-  const detail=document.createElement("small");detail.textContent="@"+x.username+" · "+(x.bio||"بدون توضیحات");
+  const detail=document.createElement("small");detail.textContent=(x.username?"@"+x.username:"نام کاربری ثبت نشده")+" · "+(x.bio||"بدون توضیحات");
   info.append(name,role,detail);card.append(img,info);card.onclick=()=>openProfile(x);list.append(card);
  });
  if(!rows.length)list.innerHTML='<div class="status">نتیجه‌ای پیدا نشد.</div>';
@@ -61,4 +57,24 @@ function render(){
 function openProfile(x){$("profileAvatar").src=x.avatar_url||"";$("profileName").textContent=x.display_name;$("profileRole").textContent=roleFa[x.role]||"عضو";$("profileUsername").textContent="@"+x.username;$("profileBio").textContent=x.bio||"این عضو توضیحی برای پروفایلش ننوشته است.";$("modal").classList.add("open")}
 $("search").addEventListener("input",render);$("close").onclick=()=>$("modal").classList.remove("open");$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("open")});
 boot().catch(e=>{$("status").textContent="دریافت اعضا ناموفق بود: "+(e.message||"خطای نامشخص")});
+</script><script>
+/* Student-only page and section visit log. No IP, message body, or form values are collected. */
+(function(){
+ const trackerUrl="https://rdsermutogewhcdsyoon.supabase.co",trackerKey="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
+ async function begin(){
+  if(!window.supabase?.createClient)return;
+  const trackerClient=window.supabase.createClient(trackerUrl,trackerKey);
+  const {data:{session}}=await trackerClient.auth.getSession();if(!session)return;
+  const {data:profile,error}=await trackerClient.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle();
+  if(error||!profile||profile.role!=="student"||profile.approved!==true)return;
+  const pagePath=(location.pathname.split("/").pop()||"members.html").slice(0,120),pageTitle=(document.title||"آکادمی شوالیه").slice(0,160),lastSent=new Map();
+  function logSection(label){const section=String(label||"").replace(/\s+/g," ").trim().slice(0,160);if(!section)return;const now=Date.now(),last=lastSent.get(section)||0;if(now-last<12000)return;lastSent.set(section,now);trackerClient.rpc("ka_log_student_activity",{p_page_path:pagePath,p_page_title:pageTitle,p_section_title:section}).then(({error:e})=>{if(e)console.debug("Activity logging unavailable:",e.message)});}
+  logSection("بازدید صفحه");
+  const targets=document.querySelectorAll("main section, main article, main h2, main h3, .panel h2, .section-title");
+  if("IntersectionObserver" in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(!entry.isIntersecting)return;const root=entry.target,heading=root.matches("h2,h3,.section-title")?root:root.querySelector("h1,h2,h3,.section-title"),label=heading?.textContent||root.getAttribute("aria-label")||root.id;if(label)logSection(label)}),{threshold:.35});targets.forEach(el=>observer.observe(el));}
+  document.addEventListener("click",event=>{const control=event.target.closest('a[href], [role="tab"], .tab, [data-target], [data-panel], [data-mode]');if(!control)return;const label=control.getAttribute("aria-label")||control.textContent||control.getAttribute("href")||"بخش آکادمی",container=control.closest("section[id], .panel"),heading=container?.querySelector("h1,h2,h3");logSection((heading?.textContent?heading.textContent+" — ":"")+label)});
+  const notice=document.createElement("div");notice.textContent="اطلاع‌رسانی: بازدید صفحه‌ها و بخش‌های آکادمی برای گزارش Creator ثبت می‌شود؛ محتوای پیام‌ها، متن فرم‌ها و نشانی IP ثبت نمی‌شود.";notice.style.cssText="padding:8px 12px;margin:8px auto;width:min(1100px,94%);border:1px solid #8d713b;border-radius:10px;background:#17263b;color:#f4e3b4;font:11px Vazirmatn,Tahoma,sans-serif;line-height:1.9;text-align:center;position:relative;z-index:2";document.body.prepend(notice);
+ }
+ begin().catch(error=>console.debug("Activity tracker unavailable:",error));
+})();
 </script></body></html>
