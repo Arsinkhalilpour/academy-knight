@@ -228,4 +228,59 @@ async function loadHistory(){
 }
 
 })();
-</script></body></html>
+</script><script>
+/* Student-only page and section visit log. No IP, message body, or form values are collected. */
+(function(){
+  const trackerUrl="https://rdsermutogewhcdsyoon.supabase.co";
+  const trackerKey="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
+  async function begin(){
+    if(!window.supabase?.createClient)return;
+    const trackerClient=window.supabase.createClient(trackerUrl,trackerKey);
+    const {data:{session}}=await trackerClient.auth.getSession();
+    if(!session)return;
+    const {data:profile,error}=await trackerClient.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle();
+    if(error||!profile||profile.role!=="student"||profile.approved!==true)return;
+
+    const pagePath=(location.pathname.split("/").pop()||"index.html").slice(0,120);
+    const pageTitle=(document.title||"آکادمی شوالیه").slice(0,160);
+    const lastSent=new Map();
+    function logSection(label){
+      const section=(String(label||"").replace(/\s+/g," ").trim()).slice(0,160);
+      if(!section)return;
+      const now=Date.now(),last=lastSent.get(section)||0;
+      if(now-last<12000)return;
+      lastSent.set(section,now);
+      trackerClient.rpc("ka_log_student_activity",{
+        p_page_path:pagePath,p_page_title:pageTitle,p_section_title:section
+      }).then(({error:logError})=>{if(logError)console.debug("Activity logging unavailable:",logError.message)});
+    }
+    logSection("بازدید صفحه");
+    const headings=document.querySelectorAll("main section, main article, main h2, main h3, .panel h2, .section-title");
+    if("IntersectionObserver" in window){
+      const observer=new IntersectionObserver(entries=>{
+        entries.forEach(entry=>{
+          if(!entry.isIntersecting)return;
+          const root=entry.target;
+          const heading=root.matches("h2,h3,.section-title")?root:(root.querySelector("h1,h2,h3,.section-title"));
+          const label=heading?.textContent||root.getAttribute("aria-label")||root.id;
+          if(label)logSection(label);
+        });
+      },{threshold:0.35});
+      headings.forEach(el=>observer.observe(el));
+    }
+    document.addEventListener("click",event=>{
+      const control=event.target.closest('a[href], [role="tab"], .tab, [data-target], [data-panel], [data-mode]');
+      if(!control)return;
+      const label=control.getAttribute("aria-label")||control.textContent||control.getAttribute("href")||"بخش آکادمی";
+      const container=control.closest("section[id], .panel");
+      const heading=container?.querySelector("h1,h2,h3");
+      logSection((heading?.textContent?heading.textContent+" — ":"")+label);
+    });
+    const notice=document.createElement("div");
+    notice.textContent="اطلاع‌رسانی: بازدید صفحه‌ها و بخش‌های آکادمی برای گزارش Creator ثبت می‌شود؛ محتوای پیام‌ها، متن فرم‌ها و نشانی IP ثبت نمی‌شود.";
+    notice.style.cssText="padding:8px 12px;margin:8px auto;width:min(1100px,94%);border:1px solid #8d713b;border-radius:10px;background:#17263b;color:#f4e3b4;font:11px Vazirmatn,Tahoma,sans-serif;line-height:1.9;text-align:center;position:relative;z-index:2";
+    document.body.prepend(notice);
+  }
+  begin().catch(error=>console.debug("Activity tracker unavailable:",error));
+})();
+</script><a href="./members.html" style="position:fixed;left:18px;bottom:74px;z-index:9999;background:#17263b;color:#f4f6fb;padding:12px 17px;border-radius:999px;text-decoration:none;font:700 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 8px 25px #0006">👥 اعضای آکادمی</a></body></html>
