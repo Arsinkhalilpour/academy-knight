@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d18">
 <title>اعضای آکادمی | آکادمی شوالیه</title>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 :root{--bg:#090e18;--panel:#121d2d;--panel2:#19283d;--line:#2b3b53;--gold:#e8bd5b;--text:#f4f6fb;--muted:#9eacc0}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#1b2b43,transparent 40%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif}
@@ -26,10 +26,24 @@ h1{font-size:25px;margin:0}.muted{color:var(--muted);font-size:12px}.btn{border:
 </main>
 <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="profileName"><div class="profile"><img id="profileAvatar" class="avatar" alt="عکس پروفایل"><h2 id="profileName"></h2><div id="profileRole" class="role"></div><div id="profileUsername" class="muted"></div><p id="profileBio"></p><button id="close" class="btn">بستن</button></div></div>
 <script>
-const URL="https://rdsermutogewhcdsyoon.supabase.co",KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi",db=supabase.createClient(URL,KEY);
-const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const roleFa={student:"دانش‌آموز",teacher:"معلم",admin:"مدیر",creator:"Creator"};let people=[];
+const URL="https://rdsermutogewhcdsyoon.supabase.co",KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
+const $=id=>document.getElementById(id);
+const roleFa={student:"دانش‌آموز",teacher:"معلم",admin:"مدیر",creator:"Creator"};let people=[],db=null;
+function loadSupabase(){
+ if(window.supabase?.createClient)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  const urls=["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2","https://unpkg.com/@supabase/supabase-js@2"];
+  let i=0;
+  const next=()=>{
+   if(i>=urls.length){reject(new Error("کتابخانه اتصال Supabase بارگذاری نشد؛ اینترنت یا فیلترشکن را بررسی کن."));return;}
+   const s=document.createElement("script");s.src=urls[i++];s.onload=()=>window.supabase?.createClient?resolve():next();s.onerror=next;document.head.appendChild(s);
+  };next();
+ });
+}
 async function boot(){
+ $("status").textContent="در حال بارگذاری ابزار اتصال...";
+ await loadSupabase();
+ db=window.supabase.createClient(URL,KEY);
  $("status").textContent="۱) در حال بررسی ورود...";
  const {data:{session},error:sessionError}=await db.auth.getSession();
  if(sessionError)throw new Error("بررسی ورود: "+sessionError.message);
