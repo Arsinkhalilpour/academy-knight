@@ -108,3 +108,43 @@ revoke all on function public.ka_log_student_activity(text, text, text) from pub
 revoke all on function public.ka_creator_student_activity_v1(timestamptz, timestamptz, uuid) from public, anon;
 grant execute on function public.ka_log_student_activity(text, text, text) to authenticated;
 grant execute on function public.ka_creator_student_activity_v1(timestamptz, timestamptz, uuid) to authenticated;
+
+-- Approved-member directory: expose profile fields only, never email or account UUID.
+create or replace function public.ka_members_directory_v1()
+returns table(
+  display_name text,
+  username text,
+  bio text,
+  avatar_url text,
+  role text
+)
+language plpgsql
+security definer
+set search_path = public, auth, pg_temp
+as $$
+begin
+  if not exists (
+    select 1 from public.ka_profiles viewer
+    where viewer.id = auth.uid() and viewer.approved is true
+  ) then
+    raise exception 'فقط اعضای تأییدشده می‌توانند فهرست اعضا را ببینند.'
+      using errcode = '42501';
+  end if;
+
+  return query
+    select
+      coalesce(nullif(cp.display_name, ''), nullif(u.raw_user_meta_data->>'full_name', ''), 'عضو آکادمی'),
+      coalesce(cp.username, ''),
+      coalesce(cp.bio, ''),
+      cp.avatar_url,
+      p.role::text
+    from public.ka_profiles p
+    join auth.users u on u.id = p.id
+    left join public.ka_chat_profiles cp on cp.user_id = p.id
+    where p.approved is true
+    order by lower(coalesce(nullif(cp.display_name, ''), nullif(u.raw_user_meta_data->>'full_name', ''), 'عضو آکادمی'));
+end;
+$$;
+
+revoke all on function public.ka_members_directory_v1() from public, anon;
+grant execute on function public.ka_members_directory_v1() to authenticated;
