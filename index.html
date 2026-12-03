@@ -139,7 +139,7 @@ document.getElementById("login").addEventListener("submit",async e=>{
   if(error) throw error;
   const {data:profile,error:profileError}=await client.from("ka_profiles").select("role,approved").eq("id",data.user.id).single();
   if(profileError){await client.auth.signOut();throw new Error("ورود انجام شد، اما پروفایل حساب خوانده نشد. مدیر باید مهاجرت دیتابیس را اجرا کند. جزئیات: "+profileError.message);}
-  if(!profile || profile.approved!==true){
+  if(!p || p.approved!==true){
    await client.auth.signOut();
    showStatus("حساب شما هنوز توسط مدیر تأیید نشده است.",true);
    return;
