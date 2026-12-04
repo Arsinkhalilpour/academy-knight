@@ -36,12 +36,12 @@
 <div class="box table-wrap"><table class="table"><thead><tr><th>نام دانش‌آموز</th><th>صفحه</th><th>بخش بازدیدشده</th><th>تاریخ و ساعت</th></tr></thead><tbody id="activityRows"><tr><td colspan="4" class="empty">هنوز گزارشی دریافت نشده است.</td></tr></tbody></table></div>
 </section>
 <section id="content" class="section"><div class="section-title"><div><h2>درس‌ها و محتوای آموزشی</h2><p>ثبت درس به‌صورت پیش‌نویس یا انتشار مستقیم</p></div></div><div class="box"><form id="creatorLessonForm"><label><span class="field-label">عنوان درس</span><input class="field" id="creatorLessonTitle" maxlength="150" required placeholder="مثلاً کسرها"></label><label><span class="field-label">توضیحات درس</span><textarea class="field" id="creatorLessonDescription" rows="3" maxlength="2000" placeholder="توضیح کوتاه درباره درس"></textarea></label><label><span class="field-label">وضعیت</span><select class="field" id="creatorLessonPublished"><option value="false">پیش‌نویس؛ فعلاً برای دانش‌آموز نمایش داده نشود</option><option value="true">انتشار برای دانش‌آموزان</option></select></label><button class="btn gold" id="creatorLessonBtn" type="submit">ثبت درس</button></form><p class="help" id="creatorLessonStatus">درس‌ها در جدول آموزش‌ها ثبت می‌شوند. معلم نیز می‌تواند فایل‌های مرتبط را در پنل خودش بارگذاری کند.</p></div></section>
-<section id="rewards" class="section"><div class="section-title"><div><h2>کارت‌های تلاش و لوح تقدیر</h2><p>قانون پاداش آکادمی</p></div></div><div class="cards"><div class="card"><small>هر ۱۰ کارت تلاش معلم</small><strong>۱ لوح</strong></div><div class="card"><small>هر ۱ کارت تلاش مدیر</small><strong>۱ لوح</strong></div></div><div class="box" style="margin-top:13px"><p class="help">شمارش کارت‌ها و صدور خودکار لوح‌ها پس از اتصال به پایگاه داده فعال می‌شود. این صفحه فعلاً فقط قوانین را نمایش می‌دهد.</p></div></section>
+<section id="rewards" class="section"><div class="section-title"><div><h2>کارت‌های تلاش و لوح تقدیر</h2><p>قانون پاداش و گزارش زندهٔ دانش‌آموزان</p></div><button class="btn gold" id="refreshRewards">به‌روزرسانی گزارش</button></div><div class="cards"><div class="card"><small>هر ۱۰ کارت تلاش معلم</small><strong>۱ لوح</strong></div><div class="card"><small>هر ۱ کارت تلاش مدیر</small><strong>۱ لوح</strong></div></div><div class="box" style="margin-top:13px"><p class="help" id="rewardsStatus">در حال دریافت آمار پاداش‌ها...</p><div style="overflow-x:auto"><table class="table"><thead><tr><th>دانش‌آموز</th><th>کارت معلم</th><th>کارت مدیر</th><th>لوح‌ها</th><th>آخرین کارت</th></tr></thead><tbody id="rewardRows"><tr><td colspan="5" class="empty">در حال دریافت...</td></tr></tbody></table></div></div></section>
 <section id="settings" class="section"><div class="section-title"><div><h2>تنظیمات آکادمی</h2><p>اطلاعات پایه پروژه</p></div></div><div class="box"><p class="help">نام: آکادمی شوالیه<br>پایه: پنجم دبستان ایران<br>زبان: فارسی — راست‌چین<br>پوسته: سرمه‌ای، مشکی و طلایی<br>نقش مالک: Creator</p></div></section>
 <footer class="help" style="text-align:center;padding:25px 0">KNIGHT ACADEMY · پنل مدیریت مالک</footer></main></div>
 <script>
 const titles={overview:"داشبورد Creator",students:"مدیریت دانش‌آموزان",teachers:"مدیریت معلمان",managers:"مدیریت مدیران",activity:"گزارش فعالیت دانش‌آموزان",content:"درس‌ها و محتوای آموزشی",rewards:"کارت‌های تلاش و لوح تقدیر",settings:"تنظیمات آکادمی"};
-function show(id){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.target===id));document.getElementById("heading").textContent=titles[id]||titles.overview;window.scrollTo({top:0,behavior:"smooth"});if(id==="activity"&&window.kaSupabase)loadStudentActivity();}
+function show(id){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.target===id));document.getElementById("heading").textContent=titles[id]||titles.overview;window.scrollTo({top:0,behavior:"smooth"});if(id==="activity"&&window.kaSupabase)loadStudentActivity();if(id==="rewards"&&window.kaSupabase)loadRewardsOverview();}
 document.querySelectorAll(".menu button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.target)));
 document.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.jump)));
 
@@ -141,6 +141,27 @@ async function loadCreatorStats(){
  document.getElementById("creatorPendingCount").textContent=(pendingRes.data||[]).length;
  document.getElementById("creatorLessonCount").textContent=lessonRes.count??0;
 }
+
+async function loadRewardsOverview(){
+ const body=document.getElementById("rewardRows"),status=document.getElementById("rewardsStatus");
+ if(!body||!window.kaSupabase)return;
+ body.innerHTML='<tr><td colspan="5" class="empty">در حال دریافت گزارش...</td></tr>';
+ status.textContent="در حال دریافت آمار کارت‌ها و لوح‌ها...";
+ const {data,error}=await window.kaSupabase.rpc("ka_creator_effort_overview_v1");
+ if(error){body.innerHTML='<tr><td colspan="5" class="empty">گزارش دریافت نشد. فایل SQL گزارش پاداش Creator را در Supabase اجرا کن. '+error.message+'</td></tr>';status.textContent="گزارش پاداش آماده نیست.";return;}
+ body.innerHTML="";
+ if(!data?.length){body.innerHTML='<tr><td colspan="5" class="empty">هنوز دانش‌آموز تأییدشده‌ای وجود ندارد.</td></tr>';status.textContent="۰ دانش‌آموز";return;}
+ const number=new Intl.NumberFormat("fa-IR"),dateFmt=new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"short"});
+ data.forEach(x=>{const tr=document.createElement("tr");[
+  x.student_name||"بدون نام",
+  number.format(x.teacher_cards||0),
+  number.format(x.admin_cards||0),
+  number.format(x.certificate_count||0),
+  x.latest_award_at?dateFmt.format(new Date(x.latest_award_at)):"—"
+ ].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});body.append(tr)});
+ status.textContent="گزارش "+number.format(data.length)+" دانش‌آموز تأییدشده؛ این بخش فقط نمایش آمار است و تغییری در کارت‌ها ایجاد نمی‌کند.";
+}
+document.getElementById("refreshRewards")?.addEventListener("click",loadRewardsOverview);
 
 const activityDate=document.getElementById("activityDay");
 const activityStudent=document.getElementById("activityStudent");
