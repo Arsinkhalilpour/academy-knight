@@ -30,7 +30,7 @@ button{font:inherit;border:0;border-radius:9px;padding:9px 13px;cursor:pointer}.
 </section>
 <h2 class="section-title">آخرین آموزش‌ها</h2><section class="lessons" id="lessons"><div class="empty">در حال دریافت آموزش‌ها...</div></section>
 <h2 class="section-title">فایل‌های آموزشی درس‌ها</h2><section class="lessons" id="lessonFiles"><div class="empty">در حال دریافت فایل‌ها...</div></section>
-<h2 class="section-title">ابزارهای ارتباط و یادگیری</h2><section class="subjects"><a class="subject tool-link" href="student-tools.html"><span>✦</span><div>معلم هوشمند<small>پرسش و پاسخ و تاریخچه گفت‌وگوها</small></div></a><a class="subject tool-link" href="student-tools.html#teacher"><span>💬</span><div>چت با معلم<small>پیام خصوصی با خانم سلیمی</small></div></a></section><div style="display:none" aria-hidden="true"><h2>معلم هوشمند آکادمی</h2><section class="tutor"><div id="chatlog" class="chatlog"></div><form id="askForm"><input id="question"><button id="askButton" type="submit">ارسال</button></form><div id="tutorStatus"></div><div id="tutorHistory"></div></section><h2>چت با معلم</h2><section class="tutor"><div id="teacherChatLog"></div><form id="teacherChatForm"><input id="teacherChatInput"><button id="teacherChatSend" type="submit">ارسال</button></form><button id="teacherChatRefresh" type="button">به‌روزرسانی</button><span id="teacherChatStatus"></span></section></div><h2 class="section-title">پیشرفت من</h2><section class="cards">
+<h2 class="section-title">ابزارهای ارتباط و یادگیری</h2><section class="subjects"><a class="subject tool-link" href="student-tools.html"><span>✦</span><div>معلم هوشمند<small>پرسش و پاسخ و تاریخچه گفت‌وگوها</small></div></a><a class="subject tool-link" href="./chat.html"><span>💬</span><div>پیام‌رسان آکادمی<small>ارسال پیام خصوصی به خانم سلیمی و اعضای آکادمی</small></div></a></section><h2 class="section-title">پیشرفت من</h2><section class="cards">
 <div class="stat"><b id="effortCount">۰</b><small>کارت تلاش دریافت‌شده</small></div>
 <div class="stat"><b id="certificateCount">۰</b><small>لوح تقدیر من</small></div>
 </section>
@@ -73,26 +73,7 @@ const SUPABASE_KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
    });
   };
   await window.loadTutorHistory();
-  const chatLog=document.getElementById("teacherChatLog"),chatStatus=document.getElementById("teacherChatStatus");
-  const showChatStatus=(msg)=>{chatStatus.textContent=msg;};
-  async function loadTeacherChat(){
-   const {data,error}=await client.from("ka_teacher_messages").select("id,sender_role,message,created_at").order("created_at",{ascending:true}).limit(100);
-   if(error){showChatStatus("برای فعال‌شدن چت، مدیر باید تنظیمات پایگاه داده را اجرا کند.");return;}
-   chatLog.innerHTML="";
-   if(!data?.length){chatLog.innerHTML='<div class="bubble ai">هنوز پیامی ردوبدل نشده است. اولین پیام را بفرست! 😊</div>';return;}
-   data.forEach(m=>{const d=document.createElement("div");d.className="bubble "+(m.sender_role==="student"?"me":"ai");d.textContent=(m.sender_role==="student"?"شما: ":"خانم سلیمی: ")+m.message;chatLog.append(d);});
-   chatLog.scrollTop=chatLog.scrollHeight;showChatStatus("");
-  }
-  document.getElementById("teacherChatRefresh").addEventListener("click",loadTeacherChat);
-  document.getElementById("teacherChatForm").addEventListener("submit",async e=>{
-   e.preventDefault();const input=document.getElementById("teacherChatInput"),btn=document.getElementById("teacherChatSend"),message=input.value.trim();if(!message)return;
-   btn.disabled=true;showChatStatus("در حال ارسال...");
-   const {error}=await client.from("ka_teacher_messages").insert({student_id:session.user.id,sender_id:session.user.id,sender_role:"student",message});
-   if(error)showChatStatus("ارسال پیام انجام نشد؛ تنظیمات چت باید در Supabase اجرا شود.");
-   else{input.value="";await loadTeacherChat();showChatStatus("پیام ارسال شد.");}
-   btn.disabled=false;
-  });
-  await loadTeacherChat();
+  
 
   document.body.classList.add("ready");
   const {data:lessons, error:lessonError}=await client.from("ka_lessons").select("id,title,description,created_at").eq("published",true).order("created_at",{ascending:false}).limit(8);
