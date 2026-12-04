@@ -65,8 +65,6 @@ create policy "students read assigned published exams" on public.ka_exams
 for select to authenticated
 using (
   status = 'published'
-  and (starts_at is null or starts_at <= now())
-  and (ends_at is null or ends_at >= now())
   and (cardinality(assignment_user_ids)=0 or (select auth.uid()) = any(assignment_user_ids))
   and exists (select 1 from public.ka_profiles p where p.id=(select auth.uid()) and p.approved is true and p.role::text='student')
 );
@@ -325,8 +323,6 @@ using (
          and p.role::text in ('teacher','admin','creator'))
         or
         (e.status = 'published'
-         and (e.starts_at is null or e.starts_at <= now())
-         and (e.ends_at is null or e.ends_at >= now())
          and (cardinality(e.assignment_user_ids)=0 or (select auth.uid()) = any(e.assignment_user_ids))
          and p.approved is true
          and p.role::text = 'student')
