@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f8fafd">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="./profile-gate.js?v=20261213a"></script>
+
 <title>کلاس آنلاین | آکادمی نایت</title>
 <style>
 :root{color-scheme:light;--bg:#f8fafd;--panel:#fff;--ink:#202124;--muted:#5f6368;--line:#e1e5ea;--blue:#1a73e8;--blue-soft:#e8f0fe;--red:#d93025}
@@ -36,7 +36,7 @@
  <div class="room-info">اتاق کلاس آزمایشی · ظرفیت هدف ۳۰ نفر</div>
  <div class="top-actions"><a href="./index.html">بازگشت به آکادمی</a></div>
 </header>
-<div class="layout">
+<section id="entryGate" style="max-width:560px;margin:45px auto;padding:24px;background:white;border:1px solid #e1e5ea;border-radius:20px;text-align:center"><h1>⚔️ ورود به کلاس آنلاین</h1><p>روش ورودت را انتخاب کن.</p><button id="studentEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#1a73e8;color:white;border:0;border-radius:12px;font: bold 14px Tahoma">🎓 ورود به‌عنوان دانش‌آموز</button><button id="guestEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#e8f0fe;color:#1a73e8;border:0;border-radius:12px;font: bold 14px Tahoma">👤 ورود به‌عنوان مهمان</button><div id="guestForm" hidden><input id="guestName" maxlength="40" placeholder="نام و نام خانوادگی" style="width:100%;padding:13px;margin:10px 0;border:1px solid #ddd;border-radius:10px;font:14px Tahoma"><button id="sendGuestRequest" style="padding:12px 18px;background:#1a73e8;color:white;border:0;border-radius:10px;font:14px Tahoma">ارسال درخواست</button></div><p id="entryStatus" role="status"></p><section id="teacherRequests" hidden><h3>درخواست‌های ورود مهمان</h3><div id="requestList"></div><button id="enterTeacherRoom" style="padding:12px;background:#1a73e8;color:white;border:0;border-radius:10px">ورود معلم به کلاس</button></section></section><div class="layout" id="classLayout" style="display:none">
 <section class="workspace">
  <div class="stage-top"><div><h1>اتاق کلاس آنلاین</h1><p id="clock">برای شروع، دوربین و میکروفون را روشن کن.</p></div><div class="live-status" id="connectionStatus">● آماده اتصال</div></div>
  <div class="video-grid">
@@ -72,6 +72,13 @@
 </aside>
 </div>
 <script>
+const db=window.supabase.createClient('https://rdsermutogewhcdsyoon.supabase.co','sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi');
+const gate=document.getElementById('entryGate'),layout=document.getElementById('classLayout'),entryStatus=document.getElementById('entryStatus');
+function enterRoom(name){gate.hidden=true;layout.style.display='grid';document.querySelector('.tile.local .name').textContent=name||'شما';}
+document.getElementById('studentEntry').onclick=async()=>{entryStatus.textContent='در حال بررسی حساب...';const {data:{session},error}=await db.auth.getSession();if(error){entryStatus.textContent=error.message;return;}if(!session){location.href='./index.html?auth=required&next=classroom.html';return;}const {data:p,error:pe}=await db.from('ka_profiles').select('role,approved').eq('id',session.user.id).single();if(pe||!p||!p.approved){entryStatus.textContent='حساب تأییدشده پیدا نشد.';return;}const {data:cp}=await db.from('ka_chat_profiles').select('display_name').eq('user_id',session.user.id).maybeSingle();const name=cp?.display_name||'دانش‌آموز';if(['teacher','admin','creator'].includes(p.role)){document.getElementById('teacherRequests').hidden=false;loadRequests();document.getElementById('enterTeacherRoom').onclick=()=>enterRoom(name);entryStatus.textContent='درخواست‌های مهمان را بررسی کن و سپس وارد کلاس شو.';return;}enterRoom(name);};
+document.getElementById('guestEntry').onclick=()=>{document.getElementById('guestForm').hidden=false;};
+document.getElementById('sendGuestRequest').onclick=async()=>{const name=document.getElementById('guestName').value.trim();if(name.length<2){entryStatus.textContent='نام را حداقل با دو حرف وارد کن.';return;}const token=crypto.randomUUID();const {error}=await db.from('ka_guest_requests').insert({guest_token:token,display_name:name,room_code:'KNIGHT-CLASS'});if(error){entryStatus.textContent='خطا در ارسال درخواست: '+error.message;return;}document.getElementById('guestForm').hidden=true;entryStatus.textContent='درخواست ارسال شد؛ منتظر تأیید معلم بمان.';const timer=setInterval(async()=>{const {data,error}=await db.rpc('ka_guest_request_status',{p_token:token});if(error){clearInterval(timer);entryStatus.textContent='بررسی وضعیت درخواست ناموفق بود.';return;}if(data==='approved'){clearInterval(timer);entryStatus.textContent='تأیید شد!';enterRoom(name);}else if(data==='rejected'){clearInterval(timer);entryStatus.textContent='درخواست ورود رد شد.';}},3000);};
+async function loadRequests(){const box=document.getElementById('requestList');const {data,error}=await db.from('ka_guest_requests').select('id,display_name').eq('status','pending').order('requested_at');if(error){box.textContent='خطا: '+error.message;return;}box.replaceChildren();if(!data?.length){box.textContent='درخواستی در انتظار نیست.';return;}data.forEach(r=>{const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:8px;padding:10px;margin:8px 0;background:#f4f6fa;border-radius:10px';const label=document.createElement('span');label.textContent=r.display_name;row.appendChild(label);[['تأیید',true],['رد',false]].forEach(([title,ok])=>{const b=document.createElement('button');b.textContent=title;b.style.cssText='padding:7px;border:0;border-radius:8px;cursor:pointer';b.onclick=async()=>{const {error}=await db.rpc('ka_review_guest_request',{p_request_id:r.id,p_approve:ok});if(error){entryStatus.textContent='خطا: '+error.message;return;}entryStatus.textContent=ok?'مهمان تأیید شد.':'درخواست رد شد.';loadRequests();};row.appendChild(b);});box.appendChild(row);});}
 const video=document.getElementById('localVideo'),placeholder=document.getElementById('cameraPlaceholder');
 const join=document.getElementById('joinBtn'),mic=document.getElementById('micBtn'),cam=document.getElementById('camBtn'),leave=document.getElementById('leaveBtn');
 let stream=null,micOn=false,camOn=false,handUp=false;
