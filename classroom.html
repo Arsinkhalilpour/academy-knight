@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10172a">
+<title>کلاس آنلاین | آکادمی نایت</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151e33;--panel2:#1c2942;--line:#2b3a58;--text:#eef3ff;--muted:#9eacc7;--accent:#8b7cff;--green:#42c99a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#1b2850 0,#0b1020 55%);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+header{height:66px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid var(--line);background:#0b1020cc;position:sticky;top:0;z-index:5}
+.brand{font-weight:800}.brand span{color:var(--accent)}.status{font-size:12px;color:#ffd88a;background:#45351c;padding:8px 12px;border-radius:20px}
+main{max-width:1400px;margin:auto;padding:22px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px}
+.stage{background:#10182b;border:1px solid var(--line);border-radius:18px;padding:16px;min-height:520px}
+.stage-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.stage-head h1{font-size:19px;margin:0}.sub{color:var(--muted);font-size:12px;margin-top:6px}
+.video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{position:relative;min-height:190px;background:linear-gradient(145deg,#263657,#121b30);border:1px solid #354766;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.tile video{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;background:#090e19}
+.tile .avatar{font-size:42px;color:#dbe4ff}.tile .name{position:absolute;bottom:10px;right:12px;background:#080d19c9;padding:7px 10px;border-radius:9px;font-size:12px}
+.tile.local{border-color:var(--accent)}.tile.local:after{content:"پیش‌نمایش دستگاه شما";position:absolute;top:10px;right:10px;background:#17122dcc;color:#dcd6ff;padding:6px 9px;border-radius:8px;font-size:11px}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:11px 16px;border-radius:12px;font:inherit;cursor:pointer}
+button:hover{filter:brightness(1.18)}button.primary{background:var(--accent);border-color:var(--accent);color:white}button.danger{background:#8c3345;border-color:#a34a5b}
+button:disabled{opacity:.5;cursor:not-allowed}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;min-height:520px;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line)}.tabs button{flex:1;border:0;border-radius:0;background:transparent;color:var(--muted)}.tabs button.active{color:white;border-bottom:2px solid var(--accent)}
+.side-content{padding:16px;display:flex;flex-direction:column;gap:12px;flex:1}.notice{font-size:12px;line-height:1.9;color:#ffe1a8;background:#3a2e1d;border:1px solid #69502b;padding:12px;border-radius:12px}
+.people{display:flex;align-items:center;gap:10px;padding:10px;background:var(--panel2);border-radius:10px;font-size:13px}.dot{width:9px;height:9px;background:var(--green);border-radius:50%}
+.chatlog{flex:1;min-height:130px;max-height:230px;overflow:auto;color:var(--muted);font-size:13px;line-height:1.9}.chatform{display:flex;gap:7px}.chatform input{min-width:0;flex:1;background:#0d1527;border:1px solid var(--line);border-radius:10px;padding:10px;color:white;font:inherit}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:16px}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:12px}.side{min-height:360px}.stage{min-height:420px}}
+@media(max-width:520px){header{padding:0 12px}.status{font-size:10px}.video-grid{grid-template-columns:1fr}.tile{min-height:180px}.stage{padding:12px}}
+</style>
+</head>
+<body>
+<header><div class="brand">⚔️ آکادمی <span>نایت</span> | کلاس آنلاین</div><div class="status">نسخه آزمایشی · ارتباط گروهی هنوز فعال نیست</div></header>
+<main>
+<section class="stage">
+ <div class="stage-head"><div><h1>اتاق کلاس آنلاین</h1><div class="sub">اتاق آزمایشی · ظرفیت هدف: ۳۰ دانش‌آموز و ۱ معلم</div></div><div class="sub" id="clock">آماده‌به‌کار</div></div>
+ <div class="video-grid">
+  <div class="tile"><div class="avatar">👨‍🏫</div><div class="name">معلم · در انتظار اتصال</div></div>
+  <div class="tile local"><video id="localVideo" autoplay playsinline muted></video><div class="avatar" id="cameraPlaceholder">🎥</div><div class="name">شما</div></div>
+  <div class="tile"><div class="avatar">👤</div><div class="name">دانش‌آموز ۱ · در انتظار ورود</div></div>
+  <div class="tile"><div class="avatar">👤</div><div class="name">دانش‌آموز ۲ · در انتظار ورود</div></div>
+ </div>
+ <div class="controls">
+  <button id="joinBtn" class="primary">فعال‌کردن پیش‌نمایش دوربین</button>
+  <button id="micBtn" disabled>🎙️ میکروفون خاموش</button>
+  <button id="camBtn" disabled>📷 دوربین خاموش</button>
+  <button id="handBtn">✋ بالا بردن دست</button>
+  <button id="leaveBtn" class="danger" disabled>خروج</button>
+ </div>
+</section>
+<aside class="side">
+ <div class="tabs"><button class="active" type="button">گفت‌وگو</button><button type="button">شرکت‌کنندگان</button></div>
+ <div class="side-content">
+  <div class="notice">این مرحله فقط رابط کلاس و آزمایش دوربین/میکروفون دستگاه شماست. هنوز تصویر و پیام‌ها به دستگاه‌های دیگر فرستاده نمی‌شوند.</div>
+  <div class="people"><span class="dot"></span> شما · دستگاه فعلی</div>
+  <div class="people">🧑‍🏫 معلم · منتظر ورود</div>
+  <div class="chatlog" id="chatlog">پیام‌های آزمایشی اینجا نمایش داده می‌شوند.</div>
+  <form class="chatform" id="chatForm"><input id="chatInput" maxlength="300" placeholder="پیام آزمایشی..." autocomplete="off"><button type="submit">ارسال</button></form>
+ </div>
+</aside>
+</main>
+<footer>ساخته‌شده برای آکادمی نایت · مرحله ۱: رابط کاربری و پیش‌نمایش محلی</footer>
+<script>
+const video=document.getElementById('localVideo'), placeholder=document.getElementById('cameraPlaceholder');
+const join=document.getElementById('joinBtn'), mic=document.getElementById('micBtn'), cam=document.getElementById('camBtn'), leave=document.getElementById('leaveBtn');
+let stream=null, micOn=false, camOn=false;
+join.addEventListener('click',async()=>{
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+  video.srcObject=stream; micOn=true;camOn=true;placeholder.hidden=true;
+  mic.disabled=false;cam.disabled=false;leave.disabled=false;join.disabled=true;
+  mic.textContent='🎙️ میکروفون روشن';cam.textContent='📷 دوربین روشن';
+  document.getElementById('clock').textContent='پیش‌نمایش فعال است';
+ }catch(e){alert('دسترسی دوربین یا میکروفون ممکن نشد. مجوز مرورگر و اتصال امن HTTPS را بررسی کن.');}
+});
+mic.addEventListener('click',()=>{if(!stream)return;micOn=!micOn;stream.getAudioTracks().forEach(t=>t.enabled=micOn);mic.textContent=micOn?'🎙️ میکروفون روشن':'🔇 میکروفون خاموش';});
+cam.addEventListener('click',()=>{if(!stream)return;camOn=!camOn;stream.getVideoTracks().forEach(t=>t.enabled=camOn);video.hidden=!camOn;placeholder.hidden=camOn;cam.textContent=camOn?'📷 دوربین روشن':'🚫 دوربین خاموش';});
+leave.addEventListener('click',()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.hidden=false;placeholder.hidden=false;mic.disabled=true;cam.disabled=true;leave.disabled=true;join.disabled=false;mic.textContent='🎙️ میکروفون خاموش';cam.textContent='📷 دوربین خاموش';document.getElementById('clock').textContent='از کلاس خارج شدید';});
+document.getElementById('handBtn').addEventListener('click',e=>{e.currentTarget.textContent=e.currentTarget.textContent.includes('بالا')?'✋ دست پایین':'✋ بالا بردن دست';});
+document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('chatInput');const value=input.value.trim();if(!value)return;const line=document.createElement('div');line.textContent='شما: '+value;document.getElementById('chatlog').appendChild(line);input.value='';});
+</script>
+</body>
+</html>
