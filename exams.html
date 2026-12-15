@@ -14,13 +14,14 @@
 <button id="save" class="btn">ذخیرهٔ آزمون</button><div id="createStatus" class="status"></div></section>
 <section id="teacherGradingArea" class="panel hidden"><h2>🧑‍🏫 بررسی و تصحیح پاسخ‌ها</h2><p class="muted">پاسخ‌های دانش‌آموزان را ببین، نمرهٔ نهایی را از مجموع بارم وارد کن و نتیجه را ثبت کن.</p><div class="field"><label>انتخاب آزمون</label><select id="gradingExamSelect"><option value="">انتخاب آزمون</option></select></div><div id="teacherAttemptsList" class="muted">ابتدا یک آزمون انتخاب کن.</div><div id="gradingStatus" class="status"></div></section>
 <section id="studentArea" class="panel hidden"><h2>📝 همهٔ آزمون‌های من</h2><div id="examList" class="muted">در حال دریافت آزمون‌ها...</div></section>
-<section id="attemptArea" class="panel hidden"><div class="row"><h2 id="attemptTitle">آزمون</h2><span id="timer" class="pill"></span></div><div id="attemptQuestions"></div><button id="submitAttempt" class="btn">ثبت و ارسال پاسخ‌ها</button><div id="attemptStatus" class="status"></div></section>
+<section id="attemptArea" class="panel hidden"><div class="row"><h2 id="attemptTitle">آزمون</h2><span id="timer" class="pill"></span></div><section class="exam" id="examMediaPanel"><b>🎥 تنظیمات دوربین و میکروفون</b><p class="muted">اختیاری است. با انتخاب هر دکمه، مرورگر اجازه دسترسی را می‌پرسد. تصویر و صدای شما ضبط یا ذخیره نمی‌شود؛ فقط پیش‌نمایش و بررسی روشن بودن دستگاه انجام می‌شود.</p><div class="row"><button type="button" class="btn secondary" id="cameraToggle">روشن‌کردن دوربین</button><button type="button" class="btn secondary" id="micToggle">روشن‌کردن میکروفون</button></div><video id="examCameraPreview" class="hidden" autoplay playsinline muted style="width:min(100%,420px);max-height:300px;object-fit:cover;border-radius:12px;margin-top:12px;background:#05080d"></video><div id="examMediaStatus" class="status" aria-live="polite">دوربین و میکروفون خاموش هستند.</div></section><div id="attemptQuestions"></div><button id="submitAttempt" class="btn">ثبت و ارسال پاسخ‌ها</button><div id="attemptStatus" class="status"></div></section>
 <section id="myAttempts" class="panel hidden"><h2>📚 تاریخچهٔ آزمون‌ها</h2><div id="attemptHistory" class="muted">در حال دریافت...</div></section>
 </main><script>
 (async()=>{
 const URL="https://rdsermutogewhcdsyoon.supabase.co",KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi",db=supabase.createClient(URL,KEY),FILE_BUCKET="ka-exam-files";
 const $=id=>document.getElementById(id),say=(id,msg)=>$(id).textContent=msg;
 let session,profile,currentExam,examTimer=null,examDeadline=0,submittingAttempt=false;
+let examCameraStream=null,examMicStream=null;
 let questionCount=0;
  function addQuestion(){
   const id=++questionCount,card=document.createElement("div");card.className="exam question-card";card.dataset.qid=id;
@@ -198,7 +199,7 @@ async function submitCurrentAttempt(autoSubmit=false){
  try{
   const {data:result,error}=await db.from("ka_exam_attempts").insert({exam_id:currentExam.id,student_id:session.user.id,answers,attempt_no:currentExam.attemptNo}).select("status,score,max_score,feedback").single();
   if(error)throw error;
-  if(examTimer)clearInterval(examTimer);examTimer=null;
+  if(examTimer)clearInterval(examTimer);examTimer=null;stopExamMedia();
   const resultText=result?.status==="graded"?"نمرهٔ شما: "+result.score+" از "+result.max_score+" 🎉":"پاسخ‌ها ثبت شدند. سؤال‌های چهارگزینه‌ای تصحیح شده‌اند و سؤال‌های تشریحی در انتظار بررسی معلم هستند.";
   say("attemptStatus",(autoSubmit?"زمان تمام شد. ":"")+resultText);
   $("attemptArea").classList.add("hidden");currentExam=null;await loadHistory();
@@ -207,6 +208,32 @@ async function submitCurrentAttempt(autoSubmit=false){
   btn.disabled=false;submittingAttempt=false;
  }
 }
+function stopExamMedia(){
+ if(examCameraStream){examCameraStream.getTracks().forEach(track=>track.stop());examCameraStream=null;}
+ if(examMicStream){examMicStream.getTracks().forEach(track=>track.stop());examMicStream=null;}
+ const preview=$("examCameraPreview");if(preview){preview.srcObject=null;preview.classList.add("hidden");}
+ $("cameraToggle").textContent="روشن‌کردن دوربین";$("micToggle").textContent="روشن‌کردن میکروفون";
+ say("examMediaStatus","دوربین و میکروفون خاموش هستند.");
+}
+$("cameraToggle").addEventListener("click",async()=>{
+ const button=$("cameraToggle");
+ if(examCameraStream){examCameraStream.getTracks().forEach(track=>track.stop());examCameraStream=null;$("examCameraPreview").srcObject=null;$("examCameraPreview").classList.add("hidden");button.textContent="روشن‌کردن دوربین";say("examMediaStatus",examMicStream?"میکروفون روشن است؛ دوربین خاموش شد.":"دوربین و میکروفون خاموش هستند.");return;}
+ if(!navigator.mediaDevices?.getUserMedia){say("examMediaStatus","مرورگر یا اتصال فعلی از دسترسی دوربین پشتیبانی نمی‌کند. از مرورگر به‌روز و اتصال امن HTTPS استفاده کن.");return;}
+ button.disabled=true;
+ try{examCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});const preview=$("examCameraPreview");preview.srcObject=examCameraStream;preview.classList.remove("hidden");button.textContent="خاموش‌کردن دوربین";say("examMediaStatus",examMicStream?"دوربین و میکروفون روشن هستند.":"دوربین روشن است.");}
+ catch(error){say("examMediaStatus","دسترسی به دوربین انجام نشد: "+(error.name==="NotAllowedError"?"اجازه دوربین داده نشد.":error.message));}
+ finally{button.disabled=false;}
+});
+$("micToggle").addEventListener("click",async()=>{
+ const button=$("micToggle");
+ if(examMicStream){examMicStream.getTracks().forEach(track=>track.stop());examMicStream=null;button.textContent="روشن‌کردن میکروفون";say("examMediaStatus",examCameraStream?"دوربین روشن است؛ میکروفون خاموش شد.":"دوربین و میکروفون خاموش هستند.");return;}
+ if(!navigator.mediaDevices?.getUserMedia){say("examMediaStatus","مرورگر یا اتصال فعلی از دسترسی میکروفون پشتیبانی نمی‌کند. از مرورگر به‌روز و اتصال امن HTTPS استفاده کن.");return;}
+ button.disabled=true;
+ try{examMicStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});button.textContent="خاموش‌کردن میکروفون";say("examMediaStatus",examCameraStream?"دوربین و میکروفون روشن هستند.":"میکروفون روشن است.");}
+ catch(error){say("examMediaStatus","دسترسی به میکروفون انجام نشد: "+(error.name==="NotAllowedError"?"اجازه میکروفون داده نشد.":error.message));}
+ finally{button.disabled=false;}
+});
+window.addEventListener("pagehide",stopExamMedia);
 $("submitAttempt").addEventListener("click",()=>submitCurrentAttempt(false));
 async function loadHistory(){
  const {data,error}=await db.rpc("ka_student_exam_history_v1");
