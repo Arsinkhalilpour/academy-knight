@@ -168,6 +168,8 @@ async function joinLiveKit() {
     }
     await room.localParticipant.setCameraEnabled(true);
     cameraEnabled = true;
+    const localCamera = room.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
+    if (localCamera) attachTrack(localCamera, room.localParticipant, true);
     if (micAllowed) {
       await room.localParticipant.setMicrophoneEnabled(true);
       micEnabled = true;
