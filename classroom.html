@@ -157,5 +157,6 @@ peopleTab.addEventListener('click',()=>{peopleTab.classList.add('active');chatTa
 document.getElementById('closeSide').addEventListener('click',()=>document.getElementById('sidePanel').classList.toggle('hidden'));
 document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('chatInput'),value=input.value.trim();if(!value)return;const log=document.getElementById('chatlog');const empty=log.querySelector('.chat-empty');if(empty)empty.remove();appendChat('شما',value);if(currentUserId)sendSignal(null,'chat',{name:currentName,body:value});input.value='';});
 </script>
+<script type="module" src="./classroom-livekit.js"></script>
 </body>
 </html>
