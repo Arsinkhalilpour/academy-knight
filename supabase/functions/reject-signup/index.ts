@@ -3,10 +3,17 @@
 // The service-role key must remain in Edge Function secrets and must never be sent to the browser.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const allowedOrigin = "https://arsinkhalilpour.github.io";
+const allowedOrigins = new Set([
+  "https://academy-knight.pages.dev",
+  "https://arsinkhalilpour.github.io",
+]);
+const fallbackOrigin = "https://academy-knight.pages.dev";
+function corsOrigin(origin: string | null) {
+  return origin && allowedOrigins.has(origin) ? origin : fallbackOrigin;
+}
 function cors(origin: string | null) {
   return {
-    "Access-Control-Allow-Origin": origin === allowedOrigin ? origin : allowedOrigin,
+    "Access-Control-Allow-Origin": corsOrigin(origin),
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
@@ -21,7 +28,7 @@ function reply(body: Record<string, unknown>, status: number, origin: string | n
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
-  if (origin && origin !== allowedOrigin) return reply({ error: "مبدأ درخواست مجاز نیست." }, 403, origin);
+  if (origin && !allowedOrigins.has(origin)) return reply({ error: "مبدأ درخواست مجاز نیست." }, 403, origin);
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "POST") return reply({ error: "روش درخواست معتبر نیست." }, 405, origin);
 
