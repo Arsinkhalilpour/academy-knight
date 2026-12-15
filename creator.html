@@ -41,6 +41,16 @@
 <section id="settings" class="section"><div class="section-title"><div><h2>تنظیمات آکادمی</h2><p>اطلاعات پایه پروژه</p></div></div><div class="box"><p class="help">نام: آکادمی شوالیه<br>پایه: پنجم دبستان ایران<br>زبان: فارسی — راست‌چین<br>پوسته: سرمه‌ای، مشکی و طلایی<br>نقش مالک: Creator</p></div></section>
 <footer class="help" style="text-align:center;padding:25px 0">KNIGHT ACADEMY · پنل مدیریت مالک</footer></main></div>
 <script>
+window.addEventListener("error",function(event){
+ const box=document.getElementById("creatorStartupDiagnostic")||document.createElement("div");
+ box.id="creatorStartupDiagnostic";
+ box.style.cssText="position:fixed;z-index:999999;bottom:12px;left:12px;right:12px;padding:12px;background:#401e25;color:#fff;border:1px solid #d66;border-radius:10px;font:12px/1.9 Tahoma;direction:rtl;white-space:pre-wrap";
+ box.textContent="خطای اجرای پنل سازنده: "+(event.message||"خطای نامشخص")+" · خط "+(event.lineno||"?");
+ document.body.appendChild(box);
+});
+</script>
+<script>
+window.__creatorScriptStarted=true;
 const titles={overview:"داشبورد Creator",students:"مدیریت دانش‌آموزان",teachers:"مدیریت معلمان",managers:"مدیریت مدیران",activity:"گزارش فعالیت دانش‌آموزان",content:"درس‌ها و محتوای آموزشی",rewards:"کارت‌های تلاش و لوح تقدیر",settings:"تنظیمات آکادمی"};
 function show(id){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.target===id));document.getElementById("heading").textContent=titles[id]||titles.overview;window.scrollTo({top:0,behavior:"smooth"});if(id==="activity"&&window.kaSupabase)loadStudentActivity();if(id==="rewards"&&window.kaSupabase)loadRewardsOverview();}
 document.querySelectorAll(".menu button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.target)));
@@ -290,6 +300,7 @@ document.getElementById("creatorLessonForm")?.addEventListener("submit",async ev
  finally{button.disabled=false;}
 });
 
+window.__creatorScriptReady=true;
 /* Export dashboard loaders explicitly for the authentication bootstrap script. */
 window.loadCreatorStats=loadCreatorStats;
 window.loadPendingUsers=loadPendingUsers;
@@ -306,6 +317,7 @@ window.loadRewardsOverview=loadRewardsOverview;
   const SUPABASE_URL="https://rdsermutogewhcdsyoon.supabase.co";
   const SUPABASE_KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
   const requiredRole="creator";
+  if(window.__creatorScriptReady!==true)throw new Error("اسکریپت اصلی داشبورد کامل اجرا نشده است؛ خطای بالای صفحه را بررسی کن.");
   try {
     const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
     window.kaSupabase=client;
