@@ -73,6 +73,18 @@ async function loadApprovedUsers(){
    await loadApprovedUsers();
   };
   action.append(save);
+  if(user.role==="teacher"||user.role==="admin"){
+   const removeRole=document.createElement("button");removeRole.className="btn";removeRole.textContent="حذف نقش";
+   removeRole.title="نقش معلم یا مدیر به دانش‌آموز تغییر می‌کند؛ حساب حذف نمی‌شود.";
+   removeRole.onclick=async()=>{
+    if(!confirm("نقش این کاربر حذف و به دانش‌آموز تغییر داده شود؟ حساب کاربری حذف نمی‌شود."))return;
+    removeRole.disabled=true;removeRole.textContent="در حال تغییر...";
+    const {error}=await window.kaSupabase.rpc("ka_creator_set_user_role",{target_id:user.user_id,new_role:"student"});
+    if(error){alert("حذف نقش انجام نشد: "+error.message);removeRole.disabled=false;removeRole.textContent="حذف نقش";return;}
+    await loadApprovedUsers();await loadCreatorStats();
+   };
+   action.append(removeRole);
+  }
   if(user.role==="student"){
    const revoke=document.createElement("button");revoke.className="btn";revoke.textContent="قطع دسترسی";
    revoke.title="حساب حذف نمی‌شود؛ فقط تأیید ورود لغو می‌شود.";
