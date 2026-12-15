@@ -68,7 +68,7 @@
 <script>
 const db=window.supabase.createClient('https://rdsermutogewhcdsyoon.supabase.co','sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi');
 const gate=document.getElementById('entryGate'),layout=document.getElementById('classLayout'),entryStatus=document.getElementById('entryStatus');
-let currentUserId=null,currentName='شما',currentRole='student',classChannel=null,micPermission=false;const peerConnections=new Map();const remoteTiles=document.querySelector('.video-grid');
+let currentUserId=null,currentName='شما',currentRole='student',classChannel=null,micPermission=false;const peerConnections=new Map(),teacherMicGrants=new Set();const remoteTiles=document.querySelector('.video-grid');
 function enterRoom(name){currentName=name||'شما';gate.hidden=true;layout.style.display='grid';document.querySelector('.tile.local .name').textContent=currentName;}
 function addRemoteTile(id,name){let tile=document.getElementById('peer-'+id);if(tile)return tile;tile=document.createElement('div');tile.className='tile';tile.id='peer-'+id;const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.style.transform='none';const label=document.createElement('div');label.className='name';label.textContent=name||'شرکت‌کننده';const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent='👤';tile.append(v,avatar,label);remoteTiles.appendChild(tile);return tile;}
 function removePeer(id){const pc=peerConnections.get(id);if(pc){pc.close();peerConnections.delete(id);}document.getElementById('peer-'+id)?.remove();}
@@ -86,8 +86,8 @@ function renderPeople(state){
   const small=document.createElement('small');small.textContent=entry.id===currentUserId?'دستگاه فعلی':'آنلاین';meta.append(small);
   const dot=document.createElement('span');dot.className='dot';row.append(avatar,meta,dot);
   if(currentRole==='teacher'&&entry.id!==currentUserId&&entry.item.role==='student'){
-   const grant=document.createElement('button');grant.type='button';grant.textContent=entry.item.mic_allowed?'بستن میکروفون':'اجازهٔ صحبت';grant.style.cssText='border:0;border-radius:8px;padding:8px 10px;background:'+(entry.item.mic_allowed?'#fce8e6':'#e8f0fe')+';color:'+(entry.item.mic_allowed?'#b3261e':'#174ea6')+';font:11px Tahoma;cursor:pointer';
-   grant.onclick=async()=>{grant.disabled=true;await sendSignal(entry.id,'mic_permission',{allowed:!entry.item.mic_allowed});grant.textContent=entry.item.mic_allowed?'اجازهٔ صحبت':'درخواست ارسال شد';};row.append(grant);
+   const grant=document.createElement('button');grant.type='button';const currentlyAllowed=teacherMicGrants.has(entry.id);grant.textContent=currentlyAllowed?'بستن میکروفون':'اجازهٔ صحبت';grant.style.cssText='border:0;border-radius:8px;padding:8px 10px;background:'+(currentlyAllowed?'#fce8e6':'#e8f0fe')+';color:'+(currentlyAllowed?'#b3261e':'#174ea6')+';font:11px Tahoma;cursor:pointer';
+   grant.onclick=async()=>{grant.disabled=true;const allow=!teacherMicGrants.has(entry.id);await sendSignal(entry.id,'mic_permission',{allowed:allow});if(allow)teacherMicGrants.add(entry.id);else teacherMicGrants.delete(entry.id);renderPeople(classChannel?.presenceState()||{});};row.append(grant);
   }
   box.append(row);
  }
