@@ -299,7 +299,7 @@ document.getElementById("creatorLessonForm")?.addEventListener("submit",async ev
   const SUPABASE_KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
   const requiredRole="creator";
   try {
-    const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
     window.kaSupabase=client;
     const {data:{session},error:sessionError}=await client.auth.getSession();
     if(sessionError || !session){location.replace("./index.html?auth=required");return;}
