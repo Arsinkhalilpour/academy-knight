@@ -302,12 +302,24 @@ document.getElementById("creatorLessonForm")?.addEventListener("submit",async ev
     const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
     window.kaSupabase=client;
     const {data:{session},error:sessionError}=await client.auth.getSession();
-    if(sessionError || !session){location.replace("./index.html?auth=required");return;}
+    if(sessionError || !session){
+      document.body.classList.add("auth-ready");
+      const box=document.createElement("div");
+      box.id="creatorAuthError";box.dir="rtl";
+      box.style.cssText="position:fixed;z-index:999999;inset:18px 18px auto;background:#3a2025;color:#ffc1c7;border:1px solid #8a414b;border-radius:12px;padding:18px;font:14px/2 Tahoma;box-shadow:0 12px 35px #0008";
+      box.textContent="پنل سازنده باز شد، اما نشست ورود در این صفحه پیدا نشد. "+(sessionError?.message||"نشست ذخیره‌شده در مرورگر در دسترس نیست.")+" — لطفاً همین پیام را برای پشتیبانی بفرست.";
+      document.body.appendChild(box);
+      return;
+    }
     const {data:profile,error}=await client.from("ka_profiles")
       .select("role,approved").eq("id",session.user.id).single();
     if(error || !profile || profile.approved!==true || profile.role!==requiredRole){
-      await client.auth.signOut();
-      location.replace("./index.html?auth=denied");
+      document.body.classList.add("auth-ready");
+      const box=document.createElement("div");
+      box.id="creatorAuthError";box.dir="rtl";
+      box.style.cssText="position:fixed;z-index:999999;inset:18px 18px auto;background:#3a2025;color:#ffc1c7;border:1px solid #8a414b;border-radius:12px;padding:18px;font:14px/2 Tahoma;box-shadow:0 12px 35px #0008";
+      box.textContent="نشست پیدا شد، اما بررسی مجوز پنل سازنده موفق نشد: "+(error?.message||("role="+(profile?.role||"نامشخص")+", approved="+(profile?.approved===true)))+" — لطفاً همین پیام را بفرست.";
+      document.body.appendChild(box);
       return;
     }
     document.body.classList.add("auth-ready");
