@@ -59,7 +59,9 @@ function showStatus(message,isError=false){
 function loadSupabase(){
  if(supabaseClient) return Promise.resolve(supabaseClient);
  if(window.supabase && window.supabase.createClient){
-  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  });
   return Promise.resolve(supabaseClient);
  }
  return new Promise((resolve,reject)=>{
@@ -67,7 +69,9 @@ function loadSupabase(){
   script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
   script.onload=()=>{
    if(!window.supabase || !window.supabase.createClient){reject(new Error("کتابخانه اتصال بارگذاری نشد."));return;}
-   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+   });
    resolve(supabaseClient);
   };
   script.onerror=()=>reject(new Error("ارتباط با کتابخانه ورود برقرار نشد. اینترنت یا فیلترشکن را بررسی کن و دوباره تلاش کن."));
@@ -122,7 +126,24 @@ document.getElementById("resetPassword").addEventListener("submit",async e=>{
    if(event==="PASSWORD_RECOVERY"){showForm("resetPassword");showStatus("لینک بازیابی تأیید شد. رمز عبور جدیدت را وارد کن.");}
   });
   const {data:{session}}=await client.auth.getSession();
-  if(session && window.location.hash.includes("type=recovery"))showForm("resetPassword");
+  if(session && window.location.hash.includes("type=recovery")){showForm("resetPassword");return;}
+  if(session){
+   showStatus("ورود قبلی پیدا شد؛ در حال باز کردن پنل...");
+   const {data:profile,error:profileError}=await client.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle();
+   if(profileError)throw profileError;
+   if(!profile || profile.approved!==true){
+    await client.auth.signOut();
+    showStatus("نشست قبلی معتبر نیست یا حساب هنوز تأیید نشده است. دوباره پس از تأیید وارد شو.",true);
+    return;
+   }
+   const destinations={creator:"creator.html",admin:"admin.html",teacher:"teacher.html",student:"student.html"};
+   const destination=destinations[profile.role];
+   if(!destination){await client.auth.signOut();showStatus("برای این حساب پنلی تعریف نشده است.",true);return;}
+   const {data:chatProfile,error:chatError}=await client.from("ka_chat_profiles").select("display_name,username,bio,avatar_url").eq("user_id",session.user.id).maybeSingle();
+   if(chatError)throw chatError;
+   const complete=!!(chatProfile&&chatProfile.display_name?.trim()&&chatProfile.username?.trim()&&chatProfile.bio?.trim()&&chatProfile.avatar_url?.trim());
+   location.replace(complete?destination:"complete-profile.html?next="+encodeURIComponent(destination));
+  }
  }catch(error){console.warn("Password recovery initialization:",error);}
 })();
 document.getElementById("login").addEventListener("submit",async e=>{
