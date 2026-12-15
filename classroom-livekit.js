@@ -24,6 +24,7 @@ const muteAllBtn = replaceControl("muteAllBtn");
 const chatForm = replaceControl("chatForm");
 
 let room = null;
+if (shareBtn) shareBtn.disabled = true;
 let streamRole = "student";
 let userId = null;
 let userName = "عضو آکادمی";
@@ -40,6 +41,18 @@ function setConnection(text) { $("connectionStatus").textContent = text; }
 function makeTile(identity, name, local = false) {
   let tile = $("lk-" + identity);
   if (tile) return tile;
+  if (local) {
+    tile = document.querySelector(".video-grid .tile.local");
+    if (tile) {
+      tile.id = "lk-" + identity;
+      const label = tile.querySelector(".name");
+      if (label) label.textContent = name || "شما";
+      const micState = $("localMicState");
+      if (micState) micState.id = "lk-local-mic";
+      tiles.set(identity, tile);
+      return tile;
+    }
+  }
   tile = document.createElement("div");
   tile.className = "tile" + (local ? " local" : "");
   tile.id = "lk-" + identity;
