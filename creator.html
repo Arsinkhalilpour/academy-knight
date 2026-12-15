@@ -30,8 +30,8 @@
 <div class="section-title"><div><h2>گزارش کامل فعالیت دانش‌آموزان</h2><p>بازدید صفحه‌ها و بخش‌هایی که دانش‌آموزان در آکادمی مشاهده کرده‌اند</p></div><button class="btn gold" id="refreshActivity">به‌روزرسانی گزارش</button></div>
 <div class="notice">این گزارش فقط برای Creator قابل مشاهده است. نام دانش‌آموز، صفحه و بخش بازدیدشده و زمان ثبت می‌شود؛ نشانی IP، محتوای پیام‌ها و متن فرم‌ها جمع‌آوری نمی‌شود.</div>
 <div class="box" style="margin-bottom:14px"><div class="formgrid">
-<label><span class="field-label">از تاریخ (شمسی)</span><input class="field" id="activityFrom" type="date" lang="fa-IR"></label>
-<label><span class="field-label">تا تاریخ (شمسی)</span><input class="field" id="activityTo" type="date" lang="fa-IR"></label>
+<label><span class="field-label">از تاریخ (شمسی)</span><input class="field" id="activityFrom" type="text" inputmode="numeric" autocomplete="off" placeholder="۱۴۰۵/۰۹/۲۴" dir="ltr"></label>
+<label><span class="field-label">تا تاریخ (شمسی)</span><input class="field" id="activityTo" type="text" inputmode="numeric" autocomplete="off" placeholder="۱۴۰۵/۰۹/۲۴" dir="ltr"></label>
 <label><span class="field-label">دانش‌آموز</span><select class="field" id="activityStudent"><option value="">همه دانش‌آموزان</option></select></label>
 </div><p class="help" id="activityDatePreview">بازه پیش‌فرض: ۹۰ روز اخیر</p><p class="help" id="activityStatus">برای دریافت گزارش، بازه و دانش‌آموز را انتخاب کن.</p></div>
 <div class="box table-wrap"><table class="table"><thead><tr><th>نام دانش‌آموز</th><th>صفحه</th><th>بخش بازدیدشده</th><th>تاریخ و ساعت</th></tr></thead><tbody id="activityRows"><tr><td colspan="4" class="empty">هنوز گزارشی دریافت نشده است.</td></tr></tbody></table></div>
@@ -184,16 +184,37 @@ const activityStatus=document.getElementById("activityStatus");
 const activityDatePreview=document.getElementById("activityDatePreview");
 const jalaliDateFmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"2-digit",day:"2-digit"});
 const faNumber=new Intl.NumberFormat("fa-IR");
-function localDateInputValue(date){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
+function toEnglishDigits(value){return String(value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));}
+function jalaliParts(date){const parts=new Intl.DateTimeFormat("en-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric"}).formatToParts(date);return Object.fromEntries(parts.filter(p=>["year","month","day"].includes(p.type)).map(p=>[p.type,Number(p.value)]));}
+function jalaliInput(date){const p=jalaliParts(date);return [p.year,String(p.month).padStart(2,"0"),String(p.day).padStart(2,"0")].join("/");}
+function parseJalaliInput(value){
+ const digits=toEnglishDigits(value.trim()).replace(/[.\\-]/g,"/");
+ const m=digits.match(/^(\\d{4})\\/(\\d{1,2})\\/(\\d{1,2})$/);
+ if(!m)return null;
+ const jy=Number(m[1]),jm=Number(m[2]),jd=Number(m[3]);
+ if(jy<1300||jy>1500||jm<1||jm>12||jd<1||jd>(jm<=6?31:jm<=11?30:30))return null;
+ const startYear=jy+621;let start=null;
+ for(let day=19;day<=22;day++){
+  const candidate=new Date(startYear,2,day,12);
+  const p=jalaliParts(candidate);
+  if(p.year===jy&&p.month===1&&p.day===1){start=candidate;break;}
+ }
+ if(!start)return null;
+ const offset=(jm<=6?(jm-1)*31:(6*31)+(jm-7)*30)+(jd-1);
+ start.setDate(start.getDate()+offset);
+ const check=jalaliParts(start);
+ if(check.year!==jy||check.month!==jm||check.day!==jd)return null;
+ return start;
+}
 function refreshActivityDatePreview(){
  if(!activityFrom?.value||!activityTo?.value)return;
- const from=new Date(activityFrom.value+"T12:00:00"),to=new Date(activityTo.value+"T12:00:00");
- activityDatePreview.textContent="بازه انتخاب‌شده: "+jalaliDateFmt.format(from)+" تا "+jalaliDateFmt.format(to)+" · حداکثر ۹۰ روز";
+ const from=parseJalaliInput(activityFrom.value),to=parseJalaliInput(activityTo.value);
+ activityDatePreview.textContent=from&&to?"بازه انتخاب‌شده: "+jalaliDateFmt.format(from)+" تا "+jalaliDateFmt.format(to)+" · حداکثر ۹۰ روز":"تاریخ را به شکل سال/ماه/روز شمسی وارد کن؛ مثلاً ۱۴۰۵/۰۹/۲۴";
 }
 if(activityFrom&&activityTo){
  const today=new Date();today.setHours(12,0,0,0);
  const start=new Date(today);start.setDate(start.getDate()-89);
- activityFrom.value=localDateInputValue(start);activityTo.value=localDateInputValue(today);
+ activityFrom.value=jalaliInput(start);activityTo.value=jalaliInput(today);
  refreshActivityDatePreview();
 }
 async function loadActivityStudents(){
@@ -208,9 +229,10 @@ async function loadActivityStudents(){
 async function loadStudentActivity(){
  if(!window.kaSupabase||!activityFrom||!activityTo||!activityRows)return;
  const fromValue=activityFrom.value,toValue=activityTo.value;
- if(!fromValue||!toValue){activityStatus.textContent="تاریخ شروع و پایان را انتخاب کن.";return;}
- const start=new Date(fromValue+"T00:00:00"),endDay=new Date(toValue+"T00:00:00");
- if(Number.isNaN(start.getTime())||Number.isNaN(endDay.getTime())||endDay<start){activityStatus.textContent="بازه تاریخ معتبر نیست.";return;}
+ if(!fromValue||!toValue){activityStatus.textContent="تاریخ شروع و پایان را وارد کن.";return;}
+ const start=parseJalaliInput(fromValue),endDay=parseJalaliInput(toValue);
+ if(!start||!endDay||endDay<start){activityStatus.textContent="تاریخ شمسی معتبر نیست. نمونه: ۱۴۰۵/۰۹/۲۴";return;}
+ start.setHours(0,0,0,0);endDay.setHours(0,0,0,0);
  const today=new Date();today.setHours(23,59,59,999);
  if(endDay>today){activityStatus.textContent="تاریخ پایان نمی‌تواند در آینده باشد.";return;}
  const dayCount=Math.floor((Date.UTC(endDay.getFullYear(),endDay.getMonth(),endDay.getDate())-Date.UTC(start.getFullYear(),start.getMonth(),start.getDate()))/86400000)+1;
