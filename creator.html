@@ -299,7 +299,7 @@ window.loadStudentActivity=loadStudentActivity;
 window.loadRewardsOverview=loadRewardsOverview;
 
 </script>
-<style>body{visibility:hidden}body.auth-ready{visibility:visible}</style>
+<style>body{visibility:visible}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (async function(){
@@ -331,6 +331,7 @@ window.loadRewardsOverview=loadRewardsOverview;
       return;
     }
     document.body.classList.add("auth-ready");
+    if(typeof window.loadCreatorStats!=="function") throw new Error("اسکریپت اصلی داشبورد بارگذاری نشده است؛ صفحه را تازه‌سازی کن و اگر تکرار شد پیام خطا را بفرست.");
     await window.loadCreatorStats();
     await window.loadPendingUsers();
     await window.loadApprovedUsers();
