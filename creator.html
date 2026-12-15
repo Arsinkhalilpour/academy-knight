@@ -290,6 +290,14 @@ document.getElementById("creatorLessonForm")?.addEventListener("submit",async ev
  finally{button.disabled=false;}
 });
 
+/* Export dashboard loaders explicitly for the authentication bootstrap script. */
+window.loadCreatorStats=loadCreatorStats;
+window.loadPendingUsers=loadPendingUsers;
+window.loadApprovedUsers=loadApprovedUsers;
+window.loadActivityStudents=loadActivityStudents;
+window.loadStudentActivity=loadStudentActivity;
+window.loadRewardsOverview=loadRewardsOverview;
+
 </script>
 <style>body{visibility:hidden}body.auth-ready{visibility:visible}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -323,11 +331,11 @@ document.getElementById("creatorLessonForm")?.addEventListener("submit",async ev
       return;
     }
     document.body.classList.add("auth-ready");
-    await loadCreatorStats();
-    await loadPendingUsers();
-    await loadApprovedUsers();
-    await loadActivityStudents();
-    if(document.getElementById("activity")?.classList.contains("active"))await loadStudentActivity();
+    await window.loadCreatorStats();
+    await window.loadPendingUsers();
+    await window.loadApprovedUsers();
+    await window.loadActivityStudents();
+    if(document.getElementById("activity")?.classList.contains("active"))await window.loadStudentActivity();
   } catch(e) {
     console.error("Creator authentication check failed:",e);
     document.body.classList.add("auth-ready");
