@@ -2,10 +2,17 @@
 // Required secrets: GROQ_API_KEY, SUPABASE_URL, SUPABASE_ANON_KEY
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const allowedOrigin = "https://arsinkhalilpour.github.io";
+const allowedOrigins = new Set([
+  "https://academy-knight.pages.dev",
+  "https://arsinkhalilpour.github.io",
+]);
+const fallbackOrigin = "https://academy-knight.pages.dev";
+function corsOrigin(origin: string | null) {
+  return origin && allowedOrigins.has(origin) ? origin : fallbackOrigin;
+}
 function makeCorsHeaders(origin: string | null) {
   return {
-    "Access-Control-Allow-Origin": origin === allowedOrigin ? origin : allowedOrigin,
+    "Access-Control-Allow-Origin": corsOrigin(origin),
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
@@ -15,7 +22,7 @@ function makeCorsHeaders(origin: string | null) {
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   const cors = makeCorsHeaders(origin);
-  if (origin && origin !== allowedOrigin) return Response.json({ error: "مبدأ درخواست مجاز نیست." }, { status: 403, headers: cors });
+  if (origin && !allowedOrigins.has(origin)) return Response.json({ error: "مبدأ درخواست مجاز نیست." }, { status: 403, headers: cors });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return Response.json({ error: "روش درخواست معتبر نیست." }, { status: 405, headers: cors });
 
