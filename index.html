@@ -60,7 +60,7 @@ function loadSupabase(){
  if(supabaseClient) return Promise.resolve(supabaseClient);
  if(window.supabase && window.supabase.createClient){
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}
   });
   return Promise.resolve(supabaseClient);
  }
@@ -70,7 +70,7 @@ function loadSupabase(){
   script.onload=()=>{
    if(!window.supabase || !window.supabase.createClient){reject(new Error("کتابخانه اتصال بارگذاری نشد."));return;}
    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}
    });
    resolve(supabaseClient);
   };
