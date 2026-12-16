@@ -199,8 +199,8 @@ async function isStaffIdentity(participant) {
   if (!participant?.identity) return false;
   if (participant.identity === userId) return isStaff();
   try {
-    const { data } = await supabase.from("ka_profiles").select("role,approved").eq("id", participant.identity).maybeSingle();
-    return data?.approved === true && ["teacher","admin","creator"].includes(data.role);
+    const { data, error } = await supabase.rpc("ka_is_approved_staff", { p_user_id: participant.identity });
+    return !error && data === true;
   } catch (_) { return false; }
 }
 async function handleClassEvent(message, participant) {
