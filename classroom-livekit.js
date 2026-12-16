@@ -148,7 +148,20 @@ async function joinLiveKit() {
     });
     const credentials = await response.json();
     if (!response.ok) throw new Error(credentials.error || "ساخت مجوز ورود ناموفق بود.");
-    room = new Room({ adaptiveStream: true, dynacast: true });
+    room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      videoCaptureDefaults: {
+        resolution: { width: 640, height: 360, frameRate: 20 }
+      },
+      publishDefaults: {
+        videoEncoding: { maxBitrate: 500_000, maxFramerate: 20 },
+        videoSimulcastLayers: [
+          { width: 640, height: 360, encoding: { maxBitrate: 500_000, maxFramerate: 20 } },
+          { width: 320, height: 180, encoding: { maxBitrate: 150_000, maxFramerate: 15 } }
+        ]
+      }
+    });
     room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => attachTrack(track, participant));
     room.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach(el => el.remove()));
     room.on(RoomEvent.ParticipantConnected, (participant) => {
