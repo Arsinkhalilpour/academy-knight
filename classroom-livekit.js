@@ -864,6 +864,7 @@ function refreshPrivateRecipients() {
 }
 async function initializeMeetingTools() {
   if (!userId || !room) return;
+  for (const id of ["addAgendaItem","addClassTask","createClassSchedule","createClassQuiz","createBreakoutRoom","breakoutTitle","breakoutMembers"]) if ($(id)) $(id).hidden = !isStaff();
   if (isStaff()) {
     const { data, error } = await supabase.from("ka_class_sessions").upsert({
       room_code: ROOM_NAME, title: "کلاس آنلاین آکادمی نایت", status: "live",
