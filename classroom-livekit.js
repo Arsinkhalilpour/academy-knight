@@ -355,7 +355,7 @@ function setupBoardTools() {
     const path = userId + "/classroom/" + Date.now() + "-" + safeName;
     const { error: uploadError } = await supabase.storage.from("academy-files").upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type || "application/octet-stream" });
     if (uploadError) { setStageStatus("بارگذاری ناموفق بود: " + uploadError.message); return; }
-    const { data, error } = await supabase.storage.from("academy-files").createSignedUrl(path, 86400, { download: safeName });
+    const { data, error } = await supabase.storage.from("academy-files").createSignedUrl(path, 86400);
     if (error || !data?.signedUrl) { setStageStatus("ساخت لینک فایل ناموفق بود."); return; }
     const shared = { name: safeName, url: data.signedUrl };
     addSharedFile(shared);
@@ -776,6 +776,7 @@ handBtn?.addEventListener("click", async () => {
   handBtn.querySelector("span:last-child").textContent = handRaised ? "دست پایین" : "بالا بردن دست";
 });
 leaveBtn?.addEventListener("click", async () => {
+  if (localRecorder?.state === "recording") localRecorder.stop();
   if (currentMeetingSessionId && userId) {
     await supabase.from("ka_class_attendance").update({left_at:new Date().toISOString()})
       .eq("session_id",currentMeetingSessionId).eq("user_id",userId);
