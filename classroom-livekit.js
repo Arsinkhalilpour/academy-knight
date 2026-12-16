@@ -14,7 +14,7 @@ function replaceControl(id) {
   old.replaceWith(fresh);
   return fresh;
 }
-const joinBtn = replaceControl("joinBtn");
+const joinBtn = null;
 const micBtn = replaceControl("micBtn");
 const camBtn = replaceControl("camBtn");
 const shareBtn = replaceControl("shareBtn");
@@ -24,6 +24,7 @@ const muteAllBtn = replaceControl("muteAllBtn");
 const chatForm = replaceControl("chatForm");
 
 let room = null;
+let guestStream = null;
 if (shareBtn) shareBtn.disabled = true;
 let streamRole = "student";
 let userId = null;
@@ -104,7 +105,7 @@ function attachTrack(track, participant, isLocal = false) {
 }
 
 function updateMicUi() {
-  micBtn.disabled = !room || !micAllowed;
+  micBtn.disabled = (!room && !guestStream) || !micAllowed;
   micBtn.classList.toggle("off", !micEnabled);
   micBtn.querySelector(".ico").textContent = micAllowed ? (micEnabled ? "🎙️" : "🔇") : "🔒";
   micBtn.querySelector("span:last-child").textContent = !micAllowed ? "منتظر اجازهٔ معلم" : (micEnabled ? "میکروفون روشن" : "میکروفون خاموش");
@@ -112,7 +113,7 @@ function updateMicUi() {
   if (state) state.textContent = micEnabled ? "🎙️" : "🔇";
 }
 function updateCameraUi() {
-  camBtn.disabled = !room;
+  camBtn.disabled = !room && !guestStream;
   camBtn.classList.toggle("off", !cameraEnabled);
   camBtn.querySelector(".ico").textContent = cameraEnabled ? "📷" : "🚫";
   camBtn.querySelector("span:last-child").textContent = cameraEnabled ? "دوربین روشن" : "دوربین خاموش";
@@ -136,7 +137,7 @@ async function getIdentity() {
 }
 
 async function joinLiveKit() {
-  joinBtn.disabled = true;
+  if (joinBtn) joinBtn.disabled = true;
   setStatus("در حال دریافت مجوز امن ورود به کلاس...");
   try {
     const session = await getIdentity();
@@ -191,7 +192,7 @@ async function joinLiveKit() {
     updateCameraUi();
     shareBtn.disabled = false;
     leaveBtn.disabled = false;
-    joinBtn.disabled = true;
+    if (joinBtn) joinBtn.disabled = true;
     setConnection("● متصل به LiveKit");
     setStatus("به کلاس زنده متصل شدی. منتظر بقیه شرکت‌کنندگان باش.");
     refreshPeople();
@@ -200,7 +201,7 @@ async function joinLiveKit() {
     console.error(error);
     setStatus(error.message || "اتصال به کلاس ناموفق بود.");
     setConnection("● اتصال برقرار نشد");
-    joinBtn.disabled = false;
+    if (joinBtn) joinBtn.disabled = false;
     if (room) { await room.disconnect().catch(() => {}); room = null; }
   }
 }
@@ -268,20 +269,52 @@ function appendMessage(name, text) {
   log.scrollTop = log.scrollHeight;
 }
 
-joinBtn?.addEventListener("click", joinLiveKit);
+async function startGuestPreview(name) {
+  try {
+    guestStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    userName = name || "مهمان";
+    const tile = document.querySelector(".video-grid .tile.local");
+    const video = tile?.querySelector("video");
+    if (video) { video.srcObject = guestStream; video.hidden = false; }
+    const avatar = tile?.querySelector(".avatar");
+    if (avatar) avatar.hidden = true;
+    const label = tile?.querySelector(".name");
+    if (label) label.textContent = userName + " (مهمان)";
+    micAllowed = true;
+    micEnabled = true;
+    cameraEnabled = true;
+    updateMicUi();
+    updateCameraUi();
+    shareBtn.disabled = true;
+    leaveBtn.disabled = false;
+    setConnection("● پیش‌نمایش مهمان");
+    setStatus("دوربین و میکروفون مهمان فعال شد؛ مهمان فعلاً تصویر و صدای زنده را برای دیگران ارسال نمی‌کند.");
+  } catch (error) {
+    setStatus("دسترسی دوربین یا میکروفون ممکن نشد. مجوز مرورگر و HTTPS را بررسی کن.");
+    setConnection("● دسترسی برقرار نشد");
+  }
+}
+window.startLiveKitClass = async ({ role, name } = {}) => {
+  if (role === "guest") return startGuestPreview(name);
+  return joinLiveKit();
+};
 micBtn?.addEventListener("click", async () => {
-  if (!room || !micAllowed) return;
+  if (!micAllowed) return;
   micEnabled = !micEnabled;
-  await room.localParticipant.setMicrophoneEnabled(micEnabled);
+  if (room) await room.localParticipant.setMicrophoneEnabled(micEnabled);
+  else if (guestStream) guestStream.getAudioTracks().forEach(track => track.enabled = micEnabled);
   updateMicUi();
 });
 camBtn?.addEventListener("click", async () => {
-  if (!room) return;
+  if (!room && !guestStream) return;
   cameraEnabled = !cameraEnabled;
-  await room.localParticipant.setCameraEnabled(cameraEnabled);
+  if (room) await room.localParticipant.setCameraEnabled(cameraEnabled);
+  else guestStream.getVideoTracks().forEach(track => track.enabled = cameraEnabled);
   updateCameraUi();
-  const tile = $("lk-" + room.localParticipant.identity);
+  const tile = room ? $("lk-" + room.localParticipant.identity) : document.querySelector(".video-grid .tile.local");
   if (tile) tile.querySelector(".avatar").hidden = cameraEnabled;
+  if (!cameraEnabled && !room) tile.querySelector("video").hidden = true;
+  if (cameraEnabled && !room) tile.querySelector("video").hidden = false;
 });
 shareBtn?.addEventListener("click", async () => {
   if (!room) return;
@@ -304,11 +337,12 @@ handBtn?.addEventListener("click", async () => {
 });
 leaveBtn?.addEventListener("click", async () => {
   if (room) await room.disconnect();
+  if (guestStream) { guestStream.getTracks().forEach(track => track.stop()); guestStream = null; }
   room = null;
   for (const tile of tiles.values()) tile.remove();
   tiles.clear();
   micEnabled = cameraEnabled = screenEnabled = false;
-  joinBtn.disabled = false;
+  if (joinBtn) joinBtn.disabled = false;
   leaveBtn.disabled = true;
   micBtn.disabled = camBtn.disabled = shareBtn.disabled = true;
   setConnection("● آماده اتصال");
