@@ -254,7 +254,7 @@ function setupBoardTools() {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !isStaff() || !room || !userId) return;
-    if (file.size > 20 * 1024 * 1024) { setStageStatus("حجم فایل باید کمتر از ۲۰ مگابایت باشد."); return; }
+    if (file.size > 50 * 1024 * 1024) { setStageStatus("حجم فایل باید کمتر از ۵۰ مگابایت باشد."); return; }
     setStageStatus("در حال بارگذاری فایل...");
     const safeName = file.name.replace(/[^\p{L}\p{N}._-]/gu, "_").slice(0, 100) || "class-file";
     const path = userId + "/classroom/" + Date.now() + "-" + safeName;
