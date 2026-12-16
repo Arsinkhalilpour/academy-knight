@@ -207,7 +207,17 @@ function refreshPeople() {
   if (!box || !room) return;
   box.replaceChildren();
   const participants = [room.localParticipant, ...room.remoteParticipants.values()];
-  $("peopleTab").textContent = "شرکت‌کنندگان (" + participants.length + ")";
+  const count = $("participantCount");
+  if (count) count.textContent = String(participants.length);
+  const tab = $("peopleTab");
+  if (tab) tab.textContent = "شرکت‌کنندگان (" + participants.length + ")";
+  if (!participants.length) {
+    const empty = document.createElement("div");
+    empty.className = "notice";
+    empty.textContent = "هنوز کسی وارد کلاس نشده است.";
+    box.append(empty);
+    return;
+  }
   for (const p of participants) {
     const row = document.createElement("div");
     row.className = "people";
@@ -216,15 +226,20 @@ function refreshPeople() {
     avatar.textContent = p.identity === userId ? "شما" : "👤";
     const meta = document.createElement("div");
     meta.className = "person-meta";
-    meta.textContent = p.name || "شرکت‌کننده";
+    const name = document.createElement("strong");
+    name.textContent = p.name || (p.identity === userId ? userName : "شرکت‌کننده");
     const small = document.createElement("small");
-    small.textContent = p.identity === userId ? "دستگاه فعلی" : "آنلاین";
-    meta.append(small);
-    row.append(avatar, meta);
+    const micStatus = p.isMicrophoneEnabled ? "🎙️ میکروفون روشن" : "🔇 میکروفون خاموش";
+    const camStatus = p.isCameraEnabled ? " · 📷 دوربین روشن" : " · دوربین خاموش";
+    small.textContent = (p.identity === userId ? "شما · " : "آنلاین · ") + micStatus + camStatus;
+    meta.append(name, small);
+    const dot = document.createElement("span");
+    dot.className = "dot";
+    row.append(avatar, meta, dot);
     if (streamRole === "teacher" && p.identity !== userId) {
       const mute = document.createElement("button");
       mute.textContent = "بستن میکروفون";
-      mute.style.cssText = "border:0;border-radius:8px;padding:8px;background:#fce8e6;color:#b3261e;font:11px Tahoma";
+      mute.style.cssText = "border:0;border-radius:8px;padding:8px;background:#fce8e6;color:#b3261e;font:11px Tahoma;white-space:nowrap";
       mute.onclick = async () => {
         const { error } = await supabase.from("ka_class_mic_permissions").upsert({
           user_id: p.identity, room_code: ROOM_NAME, allowed: false, updated_by: userId
