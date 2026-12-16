@@ -435,7 +435,12 @@ async function joinLiveKit() {
       if (publication.source === Track.Source.ScreenShare && publication.track) showPresentationTrack(publication.track, participant);
     });
     room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
-      if (publication.source === Track.Source.ScreenShare) hidePresentation();
+      if (publication.source === Track.Source.ScreenShare) {
+        screenEnabled = false;
+        shareBtn.classList.remove("active");
+        shareBtn.textContent = "🖥️ اشتراک صفحه";
+        hidePresentation();
+      }
     });
     room.on(RoomEvent.ParticipantConnected, (participant) => {
       makeTile(participant.identity, participant.name);
@@ -625,7 +630,7 @@ shareBtn?.addEventListener("click", async () => {
     await room.localParticipant.setScreenShareEnabled(screenEnabled);
     if (screenEnabled) {
       const publication = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
-      if (publication?.track) showPresentationTrack(publication.track, room.localParticipant);
+      if (publication?.track && $("presentationVideo").hidden) showPresentationTrack(publication.track, room.localParticipant);
     } else hidePresentation();
     shareBtn.classList.toggle("active", screenEnabled);
     shareBtn.textContent = screenEnabled ? "⏹ توقف اشتراک" : "🖥️ اشتراک صفحه";
