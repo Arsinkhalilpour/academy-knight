@@ -4,6 +4,7 @@ const SUPABASE_URL = "https://rdsermutogewhcdsyoon.supabase.co";
 const SUPABASE_KEY = "sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
 const TOKEN_URL = SUPABASE_URL + "/functions/v1/livekit-token";
 const ROOM_NAME = "KNIGHT-CLASS";
+let activeRoomName = ROOM_NAME;
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = (id) => document.getElementById(id);
@@ -459,7 +460,8 @@ async function getIdentity(requestedRole = null) {
   return session;
 }
 
-async function joinLiveKit(requestedRole = null) {
+async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
+  activeRoomName = requestedRoom;
   if (joinBtn) joinBtn.disabled = true;
   setStatus("در حال دریافت مجوز امن ورود به کلاس...");
   try {
@@ -471,7 +473,7 @@ async function joinLiveKit(requestedRole = null) {
         "Authorization": "Bearer " + session.access_token,
         "apikey": SUPABASE_KEY
       },
-      body: JSON.stringify({ room_name: ROOM_NAME })
+      body: JSON.stringify({ room_name: requestedRoom })
     });
     const credentials = await response.json();
     if (!response.ok) throw new Error(credentials.error || "ساخت مجوز ورود ناموفق بود.");
@@ -692,9 +694,9 @@ async function startGuestPreview(name) {
     setConnection("● دسترسی برقرار نشد");
   }
 }
-window.startLiveKitClass = async ({ role, name } = {}) => {
+window.startLiveKitClass = async ({ role, name, roomName } = {}) => {
   if (role === "guest") return startGuestPreview(name);
-  return joinLiveKit(role);
+  return joinLiveKit(role, roomName || ROOM_NAME);
 };
 micBtn?.addEventListener("click", async () => {
   if (!micAllowed) {
@@ -816,6 +818,16 @@ function refreshPrivateRecipients() {
     select.add(option);
   }
   if ([...select.options].some(o => o.value === chosen)) select.value = chosen;
+  const members = $("breakoutMembers");
+  if (members && room) {
+    const selected = new Set([...members.selectedOptions].map(o => o.value));
+    members.replaceChildren();
+    for (const p of room.remoteParticipants.values()) {
+      const option = new Option(p.name || p.identity, p.identity);
+      option.selected = selected.has(p.identity);
+      members.add(option);
+    }
+  }
 }
 async function initializeMeetingTools() {
   if (!userId || !room) return;
@@ -842,7 +854,7 @@ async function initializeMeetingTools() {
   }, { onConflict: "session_id,user_id" });
   if (attendanceError) console.warn("Attendance:", attendanceError.message);
   for (const id of ["addAgendaItem","addClassTask","createClassSchedule","createClassQuiz"]) if ($(id)) $(id).hidden = !isStaff();
-  await Promise.all([loadAgenda(), loadTasks(), loadQuestions(), loadSchedules(), loadAttendance(), loadQuizzes()]);
+  await Promise.all([loadAgenda(), loadTasks(), loadQuestions(), loadSchedules(), loadAttendance(), loadQuizzes(), loadBreakoutRooms()]);
 }
 async function loadAgenda() {
   if (!currentMeetingSessionId) return;
@@ -1034,4 +1046,49 @@ $("createClassQuiz")?.addEventListener("click",async()=>{
   const key=await supabase.from("ka_class_quiz_keys").insert({quiz_id:data.id,correct_index:correct,created_by:userId});
   if(key.error){await supabase.from("ka_class_quizzes").delete().eq("id",data.id);meetingStatus("quizList","ثبت پاسخ درست ناموفق بود.");return;}
   $("quizQuestionInput").value="";$("quizOptionsInput").value="";loadQuizzes();
+});
+
+
+async function loadBreakoutRooms() {
+  if(!currentMeetingSessionId)return;
+  const {data,error}=await supabase.from("ka_class_breakout_rooms").select("id,room_name,title,active")
+    .eq("session_id",currentMeetingSessionId).eq("active",true).order("created_at",{ascending:false});
+  const box=$("breakoutList");box.replaceChildren();
+  if(error){box.textContent="اتاق‌های گروهی بارگذاری نشدند: "+error.message;return;}
+  (data||[]).forEach(item=>{
+    const row=document.createElement("div");row.className="meeting-row";
+    const title=document.createElement("span");title.textContent=item.title;row.append(title);
+    const join=document.createElement("button");join.textContent="ورود به گروه";
+    join.onclick=async()=>{
+      if(!room)return;
+      if(currentMeetingSessionId&&userId)await supabase.from("ka_class_attendance").update({left_at:new Date().toISOString()}).eq("session_id",currentMeetingSessionId).eq("user_id",userId);
+      await room.disconnect();room=null;
+      setStatus("در حال ورود به "+item.title+"...");
+      await joinLiveKit(null,item.room_name);
+    };
+    row.append(join);box.append(row);
+  });
+  if(!data?.length)box.textContent="هنوز اتاق گروهی فعالی ساخته نشده است.";
+}
+$("createBreakoutRoom")?.addEventListener("click",async()=>{
+  if(!isStaff()||!currentMeetingSessionId){meetingStatus("breakoutList","فقط معلم، مدیر یا سازنده می‌تواند اتاق گروهی بسازد.");return;}
+  const title=$("breakoutTitle").value.trim();
+  const members=[...$("breakoutMembers").selectedOptions].map(o=>o.value).filter(Boolean);
+  if(title.length<2||!members.length){meetingStatus("breakoutList","نام گروه و دست‌کم یک دانش‌آموز آنلاین را انتخاب کن.");return;}
+  const roomName="KNIGHT-BREAKOUT-"+crypto.randomUUID();
+  const {data,error}=await supabase.from("ka_class_breakout_rooms").insert({
+    session_id:currentMeetingSessionId,room_name:roomName,title,created_by:userId
+  }).select("id").single();
+  if(error){meetingStatus("breakoutList","ساخت اتاق ناموفق بود: "+error.message);return;}
+  const assignments=[...new Set([...members,userId])].map(memberId=>({room_id:data.id,user_id:memberId,assigned_by:userId}));
+  const assigned=await supabase.from("ka_class_breakout_members").insert(assignments);
+  if(assigned.error){await supabase.from("ka_class_breakout_rooms").delete().eq("id",data.id);meetingStatus("breakoutList","تخصیص اعضا ناموفق بود: "+assigned.error.message);return;}
+  $("breakoutTitle").value="";loadBreakoutRooms();
+  meetingStatus("breakoutList","اتاق ساخته شد و "+members.length+" شرکت‌کننده به آن اختصاص یافتند.");
+});
+$("returnMainRoom")?.addEventListener("click",async()=>{
+  if(activeRoomName===ROOM_NAME||!room)return;
+  if(currentMeetingSessionId&&userId)await supabase.from("ka_class_attendance").update({left_at:new Date().toISOString()}).eq("session_id",currentMeetingSessionId).eq("user_id",userId);
+  await room.disconnect();room=null;
+  await joinLiveKit(null,ROOM_NAME);
 });
