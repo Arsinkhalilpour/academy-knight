@@ -742,6 +742,11 @@ handBtn?.addEventListener("click", async () => {
   handBtn.querySelector("span:last-child").textContent = handRaised ? "دست پایین" : "بالا بردن دست";
 });
 leaveBtn?.addEventListener("click", async () => {
+  if (currentMeetingSessionId && userId) {
+    await supabase.from("ka_class_attendance").update({left_at:new Date().toISOString()})
+      .eq("session_id",currentMeetingSessionId).eq("user_id",userId);
+    if (isStaff()) await supabase.from("ka_class_sessions").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",currentMeetingSessionId);
+  }
   if (room) await room.disconnect();
   if (guestStream) { guestStream.getTracks().forEach(track => track.stop()); guestStream = null; }
   room = null;
@@ -836,7 +841,8 @@ async function initializeMeetingTools() {
     joined_at: new Date().toISOString(), left_at: null
   }, { onConflict: "session_id,user_id" });
   if (attendanceError) console.warn("Attendance:", attendanceError.message);
-  await Promise.all([loadAgenda(), loadTasks(), loadQuestions(), loadSchedules(), loadAttendance()]);
+  for (const id of ["addAgendaItem","addClassTask","createClassSchedule","createClassQuiz"]) if ($(id)) $(id).hidden = !isStaff();
+  await Promise.all([loadAgenda(), loadTasks(), loadQuestions(), loadSchedules(), loadAttendance(), loadQuizzes()]);
 }
 async function loadAgenda() {
   if (!currentMeetingSessionId) return;
@@ -983,4 +989,49 @@ $("exportChatLog")?.addEventListener("click",()=>{
 });
 window.addEventListener("beforeunload",()=>{
   if(localRecorder?.state==="recording")localRecorder.stop();
+});
+
+
+async function loadQuizzes() {
+  if(!currentMeetingSessionId)return;
+  const {data,error}=await supabase.from("ka_class_quizzes").select("id,question,options,active,created_at").eq("session_id",currentMeetingSessionId).order("created_at",{ascending:false}).limit(12);
+  const box=$("quizList");box.replaceChildren();
+  if(error){box.textContent="بارگذاری آزمون‌ها ناموفق بود.";return;}
+  if(!data?.length){box.textContent="هنوز آزمونی ساخته نشده است.";return;}
+  for(const quiz of data){
+    const wrap=document.createElement("div");wrap.className="meeting-row";wrap.style.display="block";
+    const title=document.createElement("strong");title.textContent=quiz.question;wrap.append(title);
+    const {data:mine}=await supabase.from("ka_class_quiz_responses").select("choice").eq("quiz_id",quiz.id).eq("user_id",userId).maybeSingle();
+    let correctIndex=null;
+    if(isStaff()){const key=await supabase.from("ka_class_quiz_keys").select("correct_index").eq("quiz_id",quiz.id).maybeSingle();correctIndex=key.data?.correct_index??null;}
+    const responses=await supabase.from("ka_class_quiz_responses").select("choice,user_id").eq("quiz_id",quiz.id);
+    const counts=new Map();(responses.data||[]).forEach(r=>counts.set(r.choice,(counts.get(r.choice)||0)+1));
+    const options=Array.isArray(quiz.options)?quiz.options:[];
+    options.forEach((option,index)=>{
+      const line=document.createElement("div");line.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px";
+      const label=document.createElement("span");label.textContent=(mine?.choice===index?"✓ ":"")+option+(isStaff()?" · "+(counts.get(index)||0)+" رأی":"");
+      if(isStaff()&&correctIndex===index)label.textContent+=" · پاسخ درست";
+      line.append(label);
+      if(!isStaff()&&!mine&&quiz.active){const btn=document.createElement("button");btn.textContent="انتخاب";btn.onclick=async()=>{const {error}=await supabase.from("ka_class_quiz_responses").insert({quiz_id:quiz.id,user_id:userId,choice:index});if(error){meetingStatus("quizList","ثبت پاسخ انجام نشد: "+error.message);return;}loadQuizzes();};line.append(btn);}
+      wrap.append(line);
+    });
+    if(isStaff()){
+      const status=document.createElement("small");status.textContent="تعداد پاسخ‌ها: "+(responses.data||[]).length;wrap.append(status);
+      const toggle=document.createElement("button");toggle.textContent=quiz.active?"بستن آزمون":"فعال کردن دوباره";
+      toggle.onclick=async()=>{const {error}=await supabase.from("ka_class_quizzes").update({active:!quiz.active}).eq("id",quiz.id);if(error){meetingStatus("quizList",error.message);return;}loadQuizzes();};wrap.append(toggle);
+    }else if(mine){const status=document.createElement("small");status.textContent="پاسخ شما ثبت شده است.";wrap.append(status);}
+    box.append(wrap);
+  }
+}
+$("createClassQuiz")?.addEventListener("click",async()=>{
+  if(!isStaff()||!currentMeetingSessionId)return;
+  const question=$("quizQuestionInput").value.trim();
+  const options=$("quizOptionsInput").value.split("\n").map(v=>v.trim()).filter(Boolean).slice(0,8);
+  const correct=Number($("quizCorrectIndex").value);
+  if(question.length<2||options.length<2||correct>=options.length){meetingStatus("quizList","سؤال، حداقل دو گزینه و پاسخ درست معتبر وارد کن.");return;}
+  const {data,error}=await supabase.from("ka_class_quizzes").insert({session_id:currentMeetingSessionId,question,options,created_by:userId}).select("id").single();
+  if(error){meetingStatus("quizList","ساخت آزمون ناموفق بود: "+error.message);return;}
+  const key=await supabase.from("ka_class_quiz_keys").insert({quiz_id:data.id,correct_index:correct,created_by:userId});
+  if(key.error){await supabase.from("ka_class_quizzes").delete().eq("id",data.id);meetingStatus("quizList","ثبت پاسخ درست ناموفق بود.");return;}
+  $("quizQuestionInput").value="";$("quizOptionsInput").value="";loadQuizzes();
 });
