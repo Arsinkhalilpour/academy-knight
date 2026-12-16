@@ -15,13 +15,13 @@ function replaceControl(id) {
   return fresh;
 }
 const joinBtn = null;
-const micBtn = replaceControl("micBtn");
-const camBtn = replaceControl("camBtn");
-const shareBtn = replaceControl("shareBtn");
-const leaveBtn = replaceControl("leaveBtn");
-const handBtn = replaceControl("handBtn");
-const muteAllBtn = replaceControl("muteAllBtn");
-const chatForm = replaceControl("chatForm");
+const micBtn = getControl("micBtn");
+const camBtn = getControl("camBtn");
+const shareBtn = getControl("shareBtn");
+const leaveBtn = getControl("leaveBtn");
+const handBtn = getControl("handBtn");
+const muteAllBtn = getControl("muteAllBtn");
+const chatForm = getControl("chatForm");
 
 let room = null;
 let guestStream = null;
