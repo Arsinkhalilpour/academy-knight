@@ -7,12 +7,8 @@ const ROOM_NAME = "KNIGHT-CLASS";
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = (id) => document.getElementById(id);
-function replaceControl(id) {
-  const old = $(id);
-  if (!old) return null;
-  const fresh = old.cloneNode(true);
-  old.replaceWith(fresh);
-  return fresh;
+function getControl(id) {
+  return $(id);
 }
 const joinBtn = null;
 const micBtn = getControl("micBtn");
