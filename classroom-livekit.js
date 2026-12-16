@@ -31,6 +31,266 @@ let cameraEnabled = false;
 let screenEnabled = false;
 let handRaised = false;
 const tiles = new Map();
+const isStaff = () => ["teacher","admin","creator"].includes(streamRole);
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+let boardAllowed = false;
+let boardStrokes = [];
+let activePoll = null;
+let pollVotes = new Map();
+let lastBoardSend = 0;
+const boardCanvas = $("boardCanvas");
+const boardCtx = boardCanvas?.getContext("2d");
+const stageStatus = $("stageStatus");
+
+function setStageStatus(text) { if (stageStatus) stageStatus.textContent = text; }
+function sendClassEvent(data) {
+  if (!room) return Promise.resolve(false);
+  return room.localParticipant.publishData(encoder.encode(JSON.stringify(data)), { reliable: true })
+    .then(() => true).catch(error => { console.warn("Class event failed", error); setStageStatus("ارسال اطلاعات ناموفق بود."); return false; });
+}
+function resizeBoard() {
+  if (!boardCanvas || !boardCtx) return;
+  const rect = boardCanvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  boardCanvas.width = Math.round(rect.width * ratio);
+  boardCanvas.height = Math.round(rect.height * ratio);
+  boardCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  redrawBoard();
+}
+function drawBoardStroke(stroke) {
+  if (!boardCtx || !boardCanvas) return;
+  const w = boardCanvas.clientWidth, h = boardCanvas.clientHeight;
+  boardCtx.strokeStyle = stroke.color || "#202124";
+  boardCtx.lineWidth = stroke.width || 3;
+  boardCtx.lineCap = "round";
+  boardCtx.lineJoin = "round";
+  boardCtx.beginPath();
+  boardCtx.moveTo(stroke.px * w, stroke.py * h);
+  boardCtx.lineTo(stroke.x * w, stroke.y * h);
+  boardCtx.stroke();
+}
+function redrawBoard() {
+  if (!boardCtx || !boardCanvas) return;
+  boardCtx.clearRect(0, 0, boardCanvas.clientWidth, boardCanvas.clientHeight);
+  for (const stroke of boardStrokes) drawBoardStroke(stroke);
+}
+function showBoard() {
+  $("boardCanvas").hidden = false;
+  $("presentationVideo").hidden = true;
+  $("stagePlaceholder").hidden = true;
+  $("boardModeBtn")?.classList.add("active");
+  setStageStatus("تختهٔ سفید کلاس");
+  requestAnimationFrame(resizeBoard);
+}
+function showPresentationTrack(track, participant) {
+  const old = $("presentationVideo");
+  const attached = track.attach();
+  attached.id = "presentationVideo";
+  attached.className = "presentation-video";
+  attached.autoplay = true;
+  attached.playsInline = true;
+  attached.muted = true;
+  attached.hidden = false;
+  if (old && old !== attached) old.replaceWith(attached);
+  $("boardCanvas").hidden = true;
+  $("stagePlaceholder").hidden = true;
+  $("boardModeBtn")?.classList.remove("active");
+  setStageStatus("اشتراک صفحه: " + (participant?.name || "معلم"));
+  attached.play().catch(() => {});
+}
+function hidePresentation() {
+  const video = $("presentationVideo");
+  if (video) { video.pause(); video.srcObject = null; video.hidden = true; }
+  showBoard();
+}
+function updateBoardPermission() {
+  const canDraw = isStaff() || boardAllowed;
+  if (boardCanvas) boardCanvas.style.cursor = canDraw ? "crosshair" : "default";
+  const label = $("boardPermissionText");
+  if (label) label.textContent = isStaff() ? (boardAllowed ? "مشارکت دانش‌آموزان فعال است" : "تختهٔ معلم") : (boardAllowed ? "می‌توانی روی تخته بنویسی" : "منتظر اجازهٔ معلم برای نوشتن باش");
+  $("studentDrawBtn")?.classList.toggle("active", boardAllowed);
+}
+function addSharedFile(file) {
+  const box = $("sharedFiles");
+  if (!box || !file?.url) return;
+  const card = document.createElement("div");
+  card.className = "shared-file";
+  const link = document.createElement("a");
+  link.href = file.url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = "📎 " + (file.name || "دریافت فایل");
+  const note = document.createElement("div");
+  note.textContent = "فایل ارسالی معلم";
+  note.style.cssText = "color:#667085;font-size:10px;margin-top:4px";
+  card.append(link, note);
+  box.prepend(card);
+}
+function renderPoll() {
+  const card = $("pollCard");
+  if (!activePoll) { card?.classList.add("hidden"); return; }
+  card?.classList.remove("hidden");
+  $("pollQuestionView").textContent = activePoll.question;
+  const options = $("pollOptionsView");
+  options.replaceChildren();
+  const myVote = pollVotes.get(userId);
+  activePoll.options.forEach((choice, index) => {
+    const row = document.createElement("div");
+    row.className = "poll-choice";
+    if (isStaff()) {
+      const count = [...pollVotes.values()].filter(v => v === index).length;
+      const label = document.createElement("div");
+      label.style.width = "100%";
+      label.textContent = choice + " · " + count + " رأی";
+      const bar = document.createElement("div");
+      bar.className = "poll-bar";
+      const fill = document.createElement("span");
+      fill.style.width = (pollVotes.size ? count / pollVotes.size * 100 : 0) + "%";
+      bar.append(fill);
+      label.append(bar);
+      row.append(label);
+    } else {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = (myVote === index ? "✓ " : "") + choice;
+      button.disabled = !activePoll.active || myVote !== undefined;
+      button.addEventListener("click", async () => {
+        if (!activePoll?.active || pollVotes.has(userId)) return;
+        pollVotes.set(userId, index);
+        renderPoll();
+        await sendClassEvent({ type: "poll_vote", pollId: activePoll.id, choice: index, name: userName });
+        $("pollResults").textContent = "پاسخت ثبت شد؛ منتظر نتیجهٔ معلم باش.";
+      });
+      row.append(button);
+    }
+    options.append(row);
+  });
+  $("pollResults").textContent = isStaff() ? ("تعداد پاسخ‌ها: " + pollVotes.size) : (myVote !== undefined ? "پاسخت ثبت شده است." : (activePoll.active ? "یک گزینه را انتخاب کن." : "نظرسنجی پایان یافته است."));
+  $("endPollBtn")?.classList.toggle("hidden", !isStaff() || !activePoll.active);
+}
+function handleClassEvent(message, participant) {
+  if (!message || typeof message !== "object") return;
+  if (message.type === "board_stroke" && message.stroke) {
+    boardStrokes.push(message.stroke);
+    if (boardStrokes.length > 500) boardStrokes.shift();
+    drawBoardStroke(message.stroke);
+  } else if (message.type === "board_clear") {
+    boardStrokes = [];
+    redrawBoard();
+  } else if (message.type === "board_permission") {
+    boardAllowed = message.enabled === true;
+    updateBoardPermission();
+  } else if (message.type === "board_state") {
+    boardStrokes = Array.isArray(message.strokes) ? message.strokes.slice(-500) : [];
+    boardAllowed = message.permission === true;
+    redrawBoard();
+    updateBoardPermission();
+    if (message.poll) {
+      activePoll = message.poll;
+      pollVotes = new Map();
+      renderPoll();
+    }
+  } else if (message.type === "poll_start" && message.poll) {
+    activePoll = message.poll;
+    pollVotes = new Map();
+    renderPoll();
+  } else if (message.type === "poll_vote" && isStaff() && activePoll?.id === message.pollId && Number.isInteger(message.choice)) {
+    pollVotes.set(participant?.identity || message.name || crypto.randomUUID(), message.choice);
+    renderPoll();
+  } else if (message.type === "poll_end" && activePoll?.id === message.pollId) {
+    activePoll.active = false;
+    renderPoll();
+  } else if (message.type === "file_share" && message.file) {
+    addSharedFile(message.file);
+  }
+}
+function setupBoardTools() {
+  if (!boardCanvas || !boardCtx) return;
+  const resizeObserver = new ResizeObserver(resizeBoard);
+  resizeObserver.observe(boardCanvas);
+  window.addEventListener("resize", resizeBoard);
+  let drawing = false, previous = null;
+  boardCanvas.addEventListener("pointerdown", event => {
+    if (!room || (!isStaff() && !boardAllowed) || $("boardCanvas").hidden) return;
+    drawing = true;
+    boardCanvas.setPointerCapture(event.pointerId);
+    const rect = boardCanvas.getBoundingClientRect();
+    previous = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+  });
+  boardCanvas.addEventListener("pointermove", event => {
+    if (!drawing || !previous) return;
+    const now = performance.now();
+    if (now - lastBoardSend < 24) return;
+    lastBoardSend = now;
+    const rect = boardCanvas.getBoundingClientRect();
+    const next = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+    const stroke = { px: previous.x, py: previous.y, x: next.x, y: next.y, color: "#202124", width: 3 };
+    previous = next;
+    boardStrokes.push(stroke);
+    if (boardStrokes.length > 500) boardStrokes.shift();
+    drawBoardStroke(stroke);
+    sendClassEvent({ type: "board_stroke", stroke });
+  });
+  const stop = () => { drawing = false; previous = null; };
+  boardCanvas.addEventListener("pointerup", stop);
+  boardCanvas.addEventListener("pointercancel", stop);
+  $("boardModeBtn")?.addEventListener("click", showBoard);
+  $("clearBoardBtn")?.addEventListener("click", async () => {
+    if (!isStaff() || !room) return;
+    boardStrokes = [];
+    redrawBoard();
+    await sendClassEvent({ type: "board_clear" });
+  });
+  $("studentDrawBtn")?.addEventListener("click", async () => {
+    if (!isStaff() || !room) return;
+    boardAllowed = !boardAllowed;
+    updateBoardPermission();
+    await sendClassEvent({ type: "board_permission", enabled: boardAllowed });
+  });
+  $("uploadFileBtn")?.addEventListener("click", () => $("classFileInput")?.click());
+  $("classFileInput")?.addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !isStaff() || !room || !userId) return;
+    if (file.size > 20 * 1024 * 1024) { setStageStatus("حجم فایل باید کمتر از ۲۰ مگابایت باشد."); return; }
+    setStageStatus("در حال بارگذاری فایل...");
+    const safeName = file.name.replace(/[^\p{L}\p{N}._-]/gu, "_").slice(0, 100) || "class-file";
+    const path = userId + "/classroom/" + Date.now() + "-" + safeName;
+    const { error: uploadError } = await supabase.storage.from("academy-files").upload(path, file, { cacheControl: "3600", upsert: false, contentType: file.type || "application/octet-stream" });
+    if (uploadError) { setStageStatus("بارگذاری ناموفق بود: " + uploadError.message); return; }
+    const { data, error } = await supabase.storage.from("academy-files").createSignedUrl(path, 86400, { download: safeName });
+    if (error || !data?.signedUrl) { setStageStatus("ساخت لینک فایل ناموفق بود."); return; }
+    const shared = { name: safeName, url: data.signedUrl };
+    addSharedFile(shared);
+    await sendClassEvent({ type: "file_share", file: shared });
+    setStageStatus("فایل برای شرکت‌کنندگان کلاس ارسال شد.");
+  });
+  $("pollBtn")?.addEventListener("click", () => $("pollComposer")?.classList.remove("hidden"));
+  $("cancelPollBtn")?.addEventListener("click", () => $("pollComposer")?.classList.add("hidden"));
+  $("startPollBtn")?.addEventListener("click", async () => {
+    if (!isStaff() || !room) return;
+    const question = $("pollQuestionInput").value.trim();
+    const options = $("pollChoicesInput").value.split("\n").map(v => v.trim()).filter(Boolean).slice(0, 6);
+    if (question.length < 3 || options.length < 2) { setStageStatus("سؤال و دست‌کم دو گزینه وارد کن."); return; }
+    activePoll = { id: crypto.randomUUID(), question, options, active: true };
+    pollVotes = new Map();
+    $("pollComposer").classList.add("hidden");
+    renderPoll();
+    await sendClassEvent({ type: "poll_start", poll: activePoll });
+  });
+  $("endPollBtn")?.addEventListener("click", async () => {
+    if (!isStaff() || !activePoll || !room) return;
+    activePoll.active = false;
+    renderPoll();
+    await sendClassEvent({ type: "poll_end", pollId: activePoll.id });
+  });
+  updateBoardPermission();
+  requestAnimationFrame(resizeBoard);
+}
+setupBoardTools();
+
 
 function setStatus(text) { $("clock").textContent = text; }
 function setConnection(text) { $("connectionStatus").textContent = text; }
@@ -39,7 +299,7 @@ function makeTile(identity, name, local = false) {
   let tile = $("lk-" + identity);
   if (tile) return tile;
   if (local) {
-    tile = document.querySelector(".video-grid .tile.local");
+    tile = document.querySelector(".camera-strip .tile.local");
     if (tile) {
       tile.id = "lk-" + identity;
       const label = tile.querySelector(".name");
@@ -75,12 +335,16 @@ function makeTile(identity, name, local = false) {
     micState.textContent = "🔇";
     tile.append(localLabel, micState);
   }
-  $("classLayout").querySelector(".video-grid").append(tile);
+  $("classLayout").querySelector(".camera-strip").append(tile);
   tiles.set(identity, tile);
   return tile;
 }
 
 function attachTrack(track, participant, isLocal = false) {
+  if (track.source === Track.Source.ScreenShare) {
+    showPresentationTrack(track, participant);
+    return;
+  }
   const tile = makeTile(participant.identity, participant.name, isLocal);
   const el = track.attach();
   if (track.kind === Track.Kind.Video) {
@@ -163,10 +427,20 @@ async function joinLiveKit() {
       }
     });
     room.on(RoomEvent.TrackSubscribed, (track, publication, participant) => attachTrack(track, participant));
-    room.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach(el => el.remove()));
+    room.on(RoomEvent.TrackUnsubscribed, (track) => {
+      track.detach().forEach(el => el.remove());
+      if (track.source === Track.Source.ScreenShare) hidePresentation();
+    });
+    room.on(RoomEvent.LocalTrackPublished, (publication, participant) => {
+      if (publication.source === Track.Source.ScreenShare && publication.track) showPresentationTrack(publication.track, participant);
+    });
+    room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
+      if (publication.source === Track.Source.ScreenShare) hidePresentation();
+    });
     room.on(RoomEvent.ParticipantConnected, (participant) => {
       makeTile(participant.identity, participant.name);
       refreshPeople();
+      if (isStaff()) setTimeout(() => sendClassEvent({ type: "board_state", strokes: boardStrokes.slice(-500), permission: boardAllowed, poll: activePoll }), 700);
     });
     room.on(RoomEvent.ParticipantDisconnected, (participant) => {
       $("lk-" + participant.identity)?.remove();
@@ -179,9 +453,10 @@ async function joinLiveKit() {
     });
     room.on(RoomEvent.DataReceived, (payload, participant) => {
       try {
-        const message = JSON.parse(new TextDecoder().decode(payload));
+        const message = JSON.parse(decoder.decode(payload));
         if (message.type === "chat") appendMessage(participant?.name || "عضو کلاس", message.text);
         if (message.type === "hand") refreshPeople();
+        handleClassEvent(message, participant);
       } catch (_) {}
     });
     await room.connect(credentials.server_url, credentials.participant_token);
@@ -199,8 +474,11 @@ async function joinLiveKit() {
     }
     updateMicUi();
     updateCameraUi();
-    shareBtn.disabled = false;
+    shareBtn.disabled = !isStaff();
+    document.querySelectorAll(".teacher-only").forEach(el => el.classList.toggle("hidden", !isStaff()));
     leaveBtn.disabled = false;
+    updateBoardPermission();
+    requestAnimationFrame(resizeBoard);
     if (joinBtn) joinBtn.disabled = true;
     setConnection("● متصل به LiveKit");
     setStatus("به کلاس زنده متصل شدی. منتظر بقیه شرکت‌کنندگان باش.");
@@ -297,7 +575,7 @@ async function startGuestPreview(name) {
   try {
     guestStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
     userName = name || "مهمان";
-    const tile = document.querySelector(".video-grid .tile.local");
+    const tile = document.querySelector(".camera-strip .tile.local");
     const video = tile?.querySelector("video");
     if (video) { video.srcObject = guestStream; video.hidden = false; }
     const avatar = tile?.querySelector(".avatar");
@@ -341,12 +619,16 @@ camBtn?.addEventListener("click", async () => {
   if (cameraEnabled && !room) tile.querySelector("video").hidden = false;
 });
 shareBtn?.addEventListener("click", async () => {
-  if (!room) return;
+  if (!room || !isStaff()) return;
   try {
     screenEnabled = !screenEnabled;
     await room.localParticipant.setScreenShareEnabled(screenEnabled);
+    if (screenEnabled) {
+      const publication = room.localParticipant.getTrackPublication(Track.Source.ScreenShare);
+      if (publication?.track) showPresentationTrack(publication.track, room.localParticipant);
+    } else hidePresentation();
     shareBtn.classList.toggle("active", screenEnabled);
-    shareBtn.querySelector("span:last-child").textContent = screenEnabled ? "توقف اشتراک" : "اشتراک صفحه";
+    shareBtn.textContent = screenEnabled ? "⏹ توقف اشتراک" : "🖥️ اشتراک صفحه";
   } catch (error) {
     screenEnabled = false;
     setStatus("اشتراک صفحه آغاز نشد: " + error.message);
@@ -363,6 +645,7 @@ leaveBtn?.addEventListener("click", async () => {
   if (room) await room.disconnect();
   if (guestStream) { guestStream.getTracks().forEach(track => track.stop()); guestStream = null; }
   room = null;
+  hidePresentation();
   for (const tile of tiles.values()) tile.remove();
   tiles.clear();
   micEnabled = cameraEnabled = screenEnabled = false;
