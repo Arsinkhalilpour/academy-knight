@@ -27,6 +27,8 @@ let userId = null;
 let userName = "عضو آکادمی";
 let micAllowed = false;
 let micEnabled = false;
+const pendingMicRequests = new Set();
+const selectedMicUsers = new Set();
 let cameraEnabled = false;
 let screenEnabled = false;
 let handRaised = false;
@@ -426,10 +428,10 @@ function attachTrack(track, participant, isLocal = false) {
 }
 
 function updateMicUi() {
-  micBtn.disabled = (!room && !guestStream) || !micAllowed;
+  micBtn.disabled = !room && !guestStream;
   micBtn.classList.toggle("off", !micEnabled);
   micBtn.querySelector(".ico").textContent = micAllowed ? (micEnabled ? "🎙️" : "🔇") : "🔒";
-  micBtn.querySelector("span:last-child").textContent = !micAllowed ? "منتظر اجازهٔ معلم" : (micEnabled ? "میکروفون روشن" : "میکروفون خاموش");
+  micBtn.querySelector("span:last-child").textContent = !micAllowed ? "درخواست اجازهٔ میکروفون" : (micEnabled ? "میکروفون روشن" : "میکروفون خاموش");
   const state = $("lk-local-mic");
   if (state) state.textContent = micEnabled ? "🎙️" : "🔇";
 }
@@ -440,7 +442,7 @@ function updateCameraUi() {
   camBtn.querySelector("span:last-child").textContent = cameraEnabled ? "دوربین روشن" : "دوربین خاموش";
 }
 
-async function getIdentity() {
+async function getIdentity(requestedRole = null) {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error || !session) throw new Error("برای ورود به کلاس ابتدا از حساب آکادمی وارد شو.");
   const { data: profile, error: profileError } = await supabase.from("ka_profiles")
@@ -450,18 +452,18 @@ async function getIdentity() {
     .select("display_name").eq("user_id", session.user.id).maybeSingle();
   userId = session.user.id;
   userName = chatProfile?.display_name || session.user.email?.split("@")[0] || "عضو آکادمی";
-  streamRole = profile.role;
+  streamRole = profile.role === "creator" && requestedRole === "student" ? "student" : profile.role;
   const { data: grant } = await supabase.from("ka_class_mic_permissions")
     .select("allowed").eq("user_id", userId).eq("room_code", ROOM_NAME).maybeSingle();
   micAllowed = streamRole !== "student" || grant?.allowed === true;
   return session;
 }
 
-async function joinLiveKit() {
+async function joinLiveKit(requestedRole = null) {
   if (joinBtn) joinBtn.disabled = true;
   setStatus("در حال دریافت مجوز امن ورود به کلاس...");
   try {
-    const session = await getIdentity();
+    const session = await getIdentity(requestedRole);
     const response = await fetch(TOKEN_URL, {
       method: "POST",
       headers: {
@@ -520,6 +522,7 @@ async function joinLiveKit() {
     room.on(RoomEvent.DataReceived, async (payload, participant) => {
       try {
         const message = JSON.parse(decoder.decode(payload));
+        if (message.type === "mic_request" && isStaff()) { pendingMicRequests.add(participant?.identity); refreshPeople(); setStatus("یک دانش‌آموز درخواست اجازهٔ میکروفون داده است."); }
         if (message.type === "chat" && chatEnabled) appendMessage(participant?.name || "عضو کلاس", message.text);
         if (message.type === "hand") refreshPeople();
         await handleClassEvent(message, participant);
@@ -594,7 +597,13 @@ function refreshPeople() {
     const dot = document.createElement("span");
     dot.className = "dot";
     row.append(avatar, meta, dot);
-    if (streamRole === "teacher" && p.identity !== userId) {
+    if (isStaff() && p.identity !== userId) {
+      const pick = document.createElement("input"); pick.type = "checkbox"; pick.checked = selectedMicUsers.has(p.identity); pick.title = "انتخاب برای اجازه میکروفون";
+      pick.addEventListener("change", () => { if (pick.checked) selectedMicUsers.add(p.identity); else selectedMicUsers.delete(p.identity); });
+      row.append(pick);
+      if (pendingMicRequests.has(p.identity)) { const requestTag = document.createElement("small"); requestTag.textContent = "درخواست میکروفون"; requestTag.style.color = "#b06000"; row.append(requestTag); }
+    }
+    if (isStaff() && p.identity !== userId) {
       const mute = document.createElement("button");
       mute.textContent = "بستن میکروفون";
       mute.style.cssText = "border:0;border-radius:8px;padding:8px;background:#fce8e6;color:#b3261e;font:11px Tahoma;white-space:nowrap";
@@ -610,6 +619,14 @@ function refreshPeople() {
   }
 }
 
+$("allowSelectedMicsBtn")?.addEventListener("click", async () => {
+  if (!isStaff() || !userId || !selectedMicUsers.size) { setStatus("ابتدا یک یا چند شرکت‌کننده را انتخاب کن."); return; }
+  const rows = [...selectedMicUsers].map(user_id => ({ user_id, room_code: ROOM_NAME, allowed: true, updated_by: userId }));
+  const { error } = await supabase.from("ka_class_mic_permissions").upsert(rows, { onConflict: "user_id" });
+  if (error) { setStatus("ثبت اجازه میکروفون ناموفق بود: " + error.message); return; }
+  rows.forEach(row => pendingMicRequests.delete(row.user_id)); selectedMicUsers.clear(); refreshPeople();
+  setStatus("اجازه میکروفون برای " + rows.length + " نفر ثبت شد.");
+});
 function subscribeMicPermission() {
   if (streamRole !== "student" || !userId) return;
   supabase.channel("lk-mic-permission-" + userId)
@@ -665,10 +682,14 @@ async function startGuestPreview(name) {
 }
 window.startLiveKitClass = async ({ role, name } = {}) => {
   if (role === "guest") return startGuestPreview(name);
-  return joinLiveKit();
+  return joinLiveKit(role);
 };
 micBtn?.addEventListener("click", async () => {
-  if (!micAllowed) return;
+  if (!micAllowed) {
+    if (room && streamRole === "student") { await sendClassEvent({ type: "mic_request", name: userName }); setStatus("درخواست اجازهٔ میکروفون برای معلم فرستاده شد."); }
+    else setStatus("برای استفاده از میکروفون ابتدا وارد کلاس شو.");
+    return;
+  }
   micEnabled = !micEnabled;
   if (room) await room.localParticipant.setMicrophoneEnabled(micEnabled);
   else if (guestStream) guestStream.getAudioTracks().forEach(track => track.enabled = micEnabled);
