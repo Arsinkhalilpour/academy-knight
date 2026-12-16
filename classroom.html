@@ -70,17 +70,17 @@
  <div class="connect-heading"><strong>مرکز امکانات جلسه</strong><small>محیط یکپارچهٔ کلاس و کنفرانس آکادمی نایت</small></div>
  <section class="connect-hub" aria-label="امکانات کلاس آنلاین">
   <details open><summary>🎙️ ارتباط و رسانه</summary><div class="hub-items">
-   <div class="hub-item">ضبط صدا و تصویر <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">ضبط محلی صدا و تصویر <span class="state">فعال · همین دستگاه</span></div>
    <div class="hub-item">تماس صوتی و تصویری <span class="state">پایه فعال</span></div>
-   <div class="hub-item">چت و تماس خصوصی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">چت خصوصی <span class="state">فعال</span></div>
    <div class="hub-item">اشتراک صفحه و پخش ویدئو <span class="state">اشتراک صفحه فعال</span></div>
    <div class="hub-item">VOIP و پخش زنده <span class="state planned">نیازمند توسعه</span></div>
   </div></details>
   <details><summary>👥 مدیریت جلسه</summary><div class="hub-items">
    <div class="hub-item">مدیریت شرکت‌کنندگان <span class="state">فعال</span></div>
    <div class="hub-item">اتاق‌های گروهی و زیرمجموعه <span class="state planned">نیازمند توسعه</span></div>
-   <div class="hub-item">حضور و غیاب و مدیریت رویداد <span class="state planned">نیازمند توسعه</span></div>
-   <div class="hub-item">دستور جلسه و وظایف <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">حضور و غیاب <span class="state">فعال</span></div>
+   <div class="hub-item">دستور جلسه و وظایف <span class="state">فعال</span></div>
    <div class="hub-item">مدیریت پروژه و محتوا <span class="state planned">نیازمند توسعه</span></div>
   </div></details>
   <details><summary>🧑‍🏫 ابزارهای آموزشی</summary><div class="hub-items">
@@ -88,22 +88,21 @@
    <div class="hub-item">نوشتن مشارکتی <span class="state planned">نیازمند توسعه</span></div>
    <div class="hub-item">فایل و اسناد آموزشی <span class="state">ارسال پایه فعال</span></div>
    <div class="hub-item">ارائه و اسلایدشو <span class="state planned">نیازمند توسعه</span></div>
-   <div class="hub-item">آزمون و پرسش‌وپاسخ <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">آزمون و پرسش‌وپاسخ <span class="state">فعال</span></div>
   </div></details>
   <details><summary>📊 تعامل و گزارش</summary><div class="hub-items">
    <div class="hub-item">نظرسنجی و رأی‌گیری <span class="state">فعال</span></div>
    <div class="hub-item">بالا بردن دست <span class="state">فعال</span></div>
-   <div class="hub-item">بازخورد و همکاری گروهی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">بازخورد جلسه <span class="state">فعال</span></div>
    <div class="hub-item">داشبورد فعالیت و آمار زنده <span class="state planned">نیازمند توسعه</span></div>
    <div class="hub-item">گزارش‌گیری و تحلیل <span class="state planned">نیازمند توسعه</span></div>
   </div></details>
   <details><summary>📅 پیش از جلسه</summary><div class="hub-items">
-   <div class="hub-item">دعوت‌نامه و یادآوری ایمیلی <span class="state planned">نیازمند توسعه</span></div>
-   <div class="hub-item">تقویم و زمان‌بندی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">لینک دعوت جلسه <span class="state">فعال</span></div>
+   <div class="hub-item">زمان‌بندی جلسات <span class="state">فعال</span></div>
    <div class="hub-item">ثبت‌نام و مدیریت دعوت <span class="state planned">نیازمند توسعه</span></div>
   </div></details>
   <details><summary>🌐 شخصی‌سازی و زبان</summary><div class="hub-items">
-   <div class="hub-item">چندزبانه‌سازی <span class="state planned">نیازمند توسعه</span></div>
    <div class="hub-item">برند و قالب اختصاصی <span class="state planned">نیازمند توسعه</span></div>
    <div class="hub-item">فرم و یکپارچه‌سازی وب‌سایت <span class="state planned">نیازمند توسعه</span></div>
    <div class="hub-item">موبایل و CRM <span class="state planned">نیازمند توسعه</span></div>
@@ -126,7 +125,7 @@
  <div class="meeting-card"><h3>📋 دستور جلسه</h3><input id="agendaInput" maxlength="180" placeholder="موضوع دستور جلسه"><button id="addAgendaItem" type="button">افزودن موضوع</button><div id="agendaList" class="meeting-list"></div></div>
  <div class="meeting-card"><h3>✅ وظایف جلسه</h3><input id="taskInput" maxlength="180" placeholder="عنوان وظیفه"><input id="taskDue" type="datetime-local" aria-label="مهلت انجام"><button id="addClassTask" type="button">ثبت وظیفه</button><div id="taskList" class="meeting-list"></div></div>
  <div class="meeting-card"><h3>❓ پرسش و پاسخ</h3><textarea id="questionInput" maxlength="1000" placeholder="سؤال خود را برای معلم بنوی..."></textarea><button id="sendClassQuestion" type="button">ارسال سؤال</button><div id="questionList" class="meeting-list"></div></div>
- <div class="meeting-card"><h3>⭐ بازخورد جلسه</h3><select id="feedbackRating"><option value="5">۵ - عالی</option><option value="4">۴ - خوب</option><option value="3">۳ - متوسط</option><option value="2">۲ - ضعیف</option><option value="1">۱ - خیلی ضعیف</option></select><textarea id="feedbackComment" maxlength="1000" placeholder="نظر یا پیشنهاد (اختیاری)"></textarea><button id="sendClassFeedback" type="button">ثبت بازخورد</button><div id="feedbackStatus" class="meeting-status"></div></div>
+ <div class="meeting-card"><h3>📝 آزمون کوتاه</h3><input id="quizQuestionInput" maxlength="500" placeholder="سؤال آزمون"><textarea id="quizOptionsInput" maxlength="1000" placeholder="هر گزینه در یک خط (حداقل دو گزینه)"></textarea><select id="quizCorrectIndex" aria-label="پاسخ درست"><option value="0">گزینهٔ اول درست است</option><option value="1">گزینهٔ دوم درست است</option><option value="2">گزینهٔ سوم درست است</option><option value="3">گزینهٔ چهارم درست است</option><option value="4">گزینهٔ پنجم درست است</option><option value="5">گزینهٔ ششم درست است</option></select><button id="createClassQuiz" type="button">ساخت آزمون (معلم)</button><div id="quizList" class="meeting-list"></div></div><div class="meeting-card"><h3>⭐ بازخورد جلسه</h3><select id="feedbackRating"><option value="5">۵ - عالی</option><option value="4">۴ - خوب</option><option value="3">۳ - متوسط</option><option value="2">۲ - ضعیف</option><option value="1">۱ - خیلی ضعیف</option></select><textarea id="feedbackComment" maxlength="1000" placeholder="نظر یا پیشنهاد (اختیاری)"></textarea><button id="sendClassFeedback" type="button">ثبت بازخورد</button><div id="feedbackStatus" class="meeting-status"></div></div>
  <div class="meeting-card"><h3>📅 زمان‌بندی و دعوت</h3><input id="scheduleTitle" maxlength="180" placeholder="عنوان جلسه بعدی"><input id="scheduleAt" type="datetime-local" aria-label="زمان جلسه"><textarea id="scheduleDescription" maxlength="1000" placeholder="توضیحات جلسه"></textarea><button id="createClassSchedule" type="button">ثبت جلسه و ساخت دعوت</button><div id="scheduleList" class="meeting-list"></div></div>
  <div class="meeting-card"><h3>👥 حضور و غیاب</h3><div id="attendanceSummary" class="meeting-status">پس از ورود به کلاس، حضور ثبت می‌شود.</div><div id="attendanceList" class="meeting-list"></div><button id="exportAttendance" class="secondary" type="button">خروجی CSV حضور و غیاب</button></div>
  <div class="meeting-card"><h3>📦 خروجی و منابع جلسه</h3><p class="meeting-status">دریافت نسخهٔ قابل انتقال از دستور جلسه و وظایف ثبت‌شده.</p><div class="meeting-actions"><button id="exportMeetingData" type="button">دریافت JSON جلسه</button><button id="exportChatLog" class="secondary" type="button">ذخیرهٔ گفت‌وگو</button></div></div>
