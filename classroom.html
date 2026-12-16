@@ -15,7 +15,7 @@
 .room-info{font-size:12px;color:var(--muted);background:#f1f3f4;padding:9px 13px;border-radius:22px}.top-actions{display:flex;align-items:center;gap:9px}.top-actions a{color:var(--blue);text-decoration:none;font-size:13px}
 .layout{max-width:1600px;margin:auto;padding:18px 22px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;min-height:calc(100vh - 68px)}
 .workspace{min-width:0;display:flex;flex-direction:column}.stage-top{display:flex;align-items:center;justify-content:space-between;margin:2px 2px 14px;gap:10px}.stage-top h1{font-size:17px;margin:0}.stage-top p{font-size:12px;color:var(--muted);margin:6px 0 0}.live-status{font-size:11px;color:#8a5b00;background:#fff4d6;border-radius:18px;padding:8px 11px;white-space:nowrap}
-.video-grid{flex:1;min-height:360px;max-height:calc(100vh - 230px);overflow:auto;align-content:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(150px,210px);gap:12px}
+.lesson-stage{position:relative;min-height:440px;height:min(62vh,680px);background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}.stage-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px;border-bottom:1px solid var(--line);background:#fbfcff}.stage-tool{border:1px solid #dfe5ef;background:#fff;color:#202124;border-radius:10px;padding:9px 12px;font:12px Tahoma;cursor:pointer}.stage-tool.primary{background:var(--blue);border-color:var(--blue);color:#fff}.stage-tool.active{background:var(--blue-soft);border-color:#b9d1fb;color:#174ea6}.stage-tool:disabled{opacity:.45;cursor:not-allowed}.stage-content{position:relative;flex:1;min-height:0;background:#f8fafc;display:grid;place-items:center;overflow:hidden}.board-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;background:#fff}.presentation-video{width:100%;height:100%;object-fit:contain;background:#111}.stage-placeholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#687386;padding:25px;pointer-events:none}.stage-placeholder strong{display:block;color:#344054;font-size:19px;margin-bottom:8px}.stage-status{position:absolute;bottom:12px;right:12px;background:#202124d9;color:#fff;border-radius:10px;padding:7px 10px;font-size:11px;pointer-events:none}.camera-strip{display:flex;gap:10px;overflow-x:auto;padding:12px 2px 3px;min-height:125px;max-height:190px}.camera-strip .tile{flex:0 0 190px;min-height:110px;height:120px;border-radius:13px}.camera-strip .tile .avatar{width:48px;height:48px;font-size:23px}.camera-strip .tile .name{bottom:7px;right:8px;padding:5px 7px;font-size:10px}.camera-strip .tile .mic-state{bottom:7px;left:8px;width:25px;height:25px}.shared-files{position:absolute;left:12px;top:12px;display:grid;gap:6px;max-width:min(360px,70%);z-index:3}.shared-file{background:#fff;border:1px solid #dfe5ef;border-radius:10px;padding:9px 12px;box-shadow:0 3px 12px #0001;font-size:11px}.shared-file a{color:var(--blue);text-decoration:none;font-weight:700}.poll-card{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 28px));max-height:85%;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 12px 40px #172b4d2b}.poll-card h3{margin:0 0 12px;font-size:16px}.poll-choice{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #e1e5ea;border-radius:10px;margin:7px 0;font-size:13px;cursor:pointer}.poll-choice button{width:100%;text-align:right;border:0;background:transparent;font:inherit;cursor:pointer}.poll-result{font-size:11px;color:#475467;margin-top:8px}.poll-bar{height:7px;background:#e8eef8;border-radius:8px;overflow:hidden;margin-top:5px}.poll-bar span{display:block;height:100%;background:#1a73e8}.poll-composer{position:absolute;z-index:5;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 28px));background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 12px 40px #172b4d2b}.poll-composer input,.poll-composer textarea{width:100%;border:1px solid #d8dee8;border-radius:9px;padding:10px;font:12px Tahoma;margin:6px 0}.poll-composer textarea{min-height:100px;resize:vertical}.student-draw-note{font-size:11px;color:#475467;margin-inline-start:auto}.video-grid{display:none}
 .tile{position:relative;min-height:190px;background:#202124;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff}
 .tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#111;transform:scaleX(-1)}.tile .avatar{width:76px;height:76px;border-radius:50%;background:#46566d;display:grid;place-items:center;font-size:34px;color:white}.tile.local{outline:2px solid var(--blue);outline-offset:-2px}.tile .name{position:absolute;bottom:12px;right:13px;background:#202124c9;padding:8px 11px;border-radius:9px;font-size:12px}.tile .mic-state{position:absolute;bottom:12px;left:13px;background:#202124c9;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-size:14px}
 .local-label{position:absolute;top:12px;right:12px;background:#202124b8;padding:6px 9px;border-radius:7px;font-size:10px}.tile video[hidden]{display:none}
@@ -38,8 +38,8 @@
 @media(max-width:560px){.side{min-height:380px;max-height:560px}}.notice{font-size:11px;line-height:1.9;color:#7a5a00;background:#fff8e1;padding:11px 12px;border-radius:12px}.people{display:flex;align-items:center;gap:10px;padding:11px;background:#f6f8fc;border-radius:12px;font-size:12px}.person-avatar{width:34px;height:34px;border-radius:50%;background:#e8f0fe;color:var(--blue);display:grid;place-items:center;font-size:16px}.person-meta{flex:1}.person-meta small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.dot{width:8px;height:8px;background:#188038;border-radius:50%}
 .chatlog{flex:1;min-height:130px;overflow:auto;color:var(--muted);font-size:12px;line-height:1.9}.chat-empty{text-align:center;color:#80868b;padding:35px 8px;font-size:12px}.chatform{display:flex;gap:7px}.chatform input{min-width:0;flex:1;background:#f1f3f4;border:1px solid transparent;border-radius:22px;padding:12px 14px;color:var(--ink);font:inherit;font-size:12px}.chatform input:focus{outline:2px solid var(--blue);background:#fff}.chatform button{background:var(--blue);color:white;border:0;border-radius:22px;padding:0 15px;font:inherit;font-size:12px;cursor:pointer}
 .hidden{display:none!important}footer{text-align:center;color:#80868b;font-size:10px;padding:8px}
-@media(max-width:900px){.layout{grid-template-columns:1fr;padding:12px}.side{min-height:320px;max-height:480px}.video-grid{min-height:400px}}
-@media(max-width:560px){.topbar{height:60px;padding:0 12px}.brand{font-size:13px}.brand-mark{width:32px;height:32px}.room-info{display:none}.layout{padding:10px}.stage-top h1{font-size:15px}.video-grid{grid-template-columns:1fr;grid-auto-rows:190px;min-height:0;max-height:60vh}.tile{min-height:190px}.toolbar{gap:7px;padding-top:13px}.tool{min-width:53px;height:52px;padding:5px 9px}.side{min-height:300px}}
+@media(max-width:900px){.layout{grid-template-columns:1fr;padding:12px}.side{min-height:320px;max-height:480px}.lesson-stage{min-height:390px;height:55vh}.camera-strip{max-height:160px}}
+@media(max-width:560px){.topbar{height:60px;padding:0 12px}.brand{font-size:13px}.brand-mark{width:32px;height:32px}.room-info{display:none}.layout{padding:10px}.stage-top h1{font-size:15px}.lesson-stage{min-height:360px;height:55vh}.stage-tools{gap:6px;padding:8px}.stage-tool{padding:8px;font-size:10px}.camera-strip .tile{flex-basis:150px;height:105px;min-height:100px}.tile{min-height:190px}.toolbar{gap:7px;padding-top:13px}.tool{min-width:53px;height:52px;padding:5px 9px}.side{min-height:300px}}
 </style>
 </head>
 <body>
@@ -51,14 +51,44 @@
 <section id="entryGate" style="max-width:560px;margin:45px auto;padding:24px;background:white;border:1px solid #e1e5ea;border-radius:20px;text-align:center"><h1>⚔️ ورود به کلاس آنلاین</h1><p>روش ورودت را انتخاب کن.</p><button id="studentEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#1a73e8;color:white;border:0;border-radius:12px;font:bold 14px Tahoma">🎓 ورود به‌عنوان دانش‌آموز</button><button id="teacherEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#e8f0fe;color:#174ea6;border:0;border-radius:12px;font:bold 14px Tahoma">👩‍🏫 ورود به‌عنوان معلم</button><button id="adminEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#f1f3f4;color:#202124;border:0;border-radius:12px;font:bold 14px Tahoma">🛡️ ورود به‌عنوان مدیر</button><button id="creatorEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#fff4d6;color:#7a4d00;border:0;border-radius:12px;font:bold 14px Tahoma">⚔️ ورود به‌عنوان سازنده</button><button id="guestEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#e8f0fe;color:#1a73e8;border:0;border-radius:12px;font: bold 14px Tahoma">👤 ورود به‌عنوان مهمان</button><div id="guestForm" hidden><input id="guestName" maxlength="40" placeholder="نام و نام خانوادگی" style="width:100%;padding:13px;margin:10px 0;border:1px solid #ddd;border-radius:10px;font:14px Tahoma"><button id="sendGuestRequest" style="padding:12px 18px;background:#1a73e8;color:white;border:0;border-radius:10px;font:14px Tahoma">ارسال درخواست</button></div><p id="entryStatus" role="status"></p><section id="teacherRequests" hidden><h3>درخواست‌های ورود مهمان</h3><div id="requestList"></div><button id="enterTeacherRoom" style="padding:12px;background:#1a73e8;color:white;border:0;border-radius:10px">ورود معلم به کلاس</button></section></section><div class="layout" id="classLayout" style="display:none">
 <section class="workspace">
  <div class="stage-top"><div><h1>اتاق کلاس آنلاین</h1><p id="clock">برای شروع، دوربین و میکروفون را روشن کن.</p></div><div class="live-status" id="connectionStatus">● آماده اتصال</div></div>
- <div class="video-grid">
+ <section class="lesson-stage" aria-label="فضای آموزشی کلاس">
+  <div class="stage-tools">
+   <button class="stage-tool active" id="boardModeBtn" type="button">🧑‍🏫 تخته</button>
+   <button class="stage-tool" id="shareBtn" type="button" disabled>🖥️ اشتراک صفحه</button>
+   <button class="stage-tool teacher-only hidden" id="uploadFileBtn" type="button">📎 ارسال فایل</button>
+   <button class="stage-tool teacher-only hidden" id="pollBtn" type="button">📊 نظرسنجی</button>
+   <button class="stage-tool teacher-only hidden" id="studentDrawBtn" type="button">✍️ اجازه مشارکت</button>
+   <button class="stage-tool teacher-only hidden" id="clearBoardBtn" type="button">🧹 پاک کردن تخته</button>
+   <span class="student-draw-note" id="boardPermissionText">تختهٔ کلاس</span>
+  </div>
+  <div class="stage-content" id="stageContent">
+   <canvas id="boardCanvas" class="board-canvas" aria-label="تخته سفید کلاس"></canvas>
+   <video id="presentationVideo" class="presentation-video" autoplay playsinline muted hidden></video>
+   <div class="stage-placeholder" id="stagePlaceholder" hidden><div><strong>فضای ارائهٔ کلاس</strong>معلم می‌تواند صفحه‌اش را به اشتراک بگذارد یا تخته را باز کند.</div></div>
+   <div class="shared-files" id="sharedFiles"></div>
+   <div class="stage-status" id="stageStatus">تختهٔ سفید آماده است</div>
+   <section class="poll-card hidden" id="pollCard">
+    <h3 id="pollQuestionView">نظرسنجی کلاسی</h3>
+    <div id="pollOptionsView"></div>
+    <div class="poll-result" id="pollResults"></div>
+    <button class="stage-tool teacher-only hidden" id="endPollBtn" type="button">پایان نظرسنجی</button>
+   </section>
+   <section class="poll-composer hidden" id="pollComposer">
+    <h3 style="margin:0 0 8px;font-size:15px">ساخت نظرسنجی</h3>
+    <input id="pollQuestionInput" maxlength="180" placeholder="سؤال نظرسنجی">
+    <textarea id="pollChoicesInput" maxlength="500" placeholder="هر گزینه را در یک خط بنویس&#10;گزینه اول&#10;گزینه دوم"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="stage-tool" id="cancelPollBtn" type="button">انصراف</button><button class="stage-tool primary" id="startPollBtn" type="button">فعال کردن نظرسنجی</button></div>
+   </section>
+   <input id="classFileInput" type="file" hidden>
+  </div>
+ </section>
+ <div class="camera-strip">
   <div class="tile local"><video id="localVideo" autoplay playsinline muted hidden></video><div class="avatar" id="cameraPlaceholder">👤</div><div class="local-label">نمای شما</div><div class="name">شما</div><div class="mic-state" id="localMicState">🔇</div></div>
  </div>
  <div class="toolbar">
   <button class="tool off" id="micBtn" disabled><span class="ico">🎙️</span><span>میکروفون</span></button>
   <button class="tool off" id="camBtn" disabled><span class="ico">📷</span><span>دوربین</span></button>
   <button class="tool" id="handBtn"><span class="ico">✋</span><span>بالا بردن دست</span></button>
-  <button class="tool" id="shareBtn"><span class="ico">🖥️</span><span>اشتراک صفحه</span></button>
   <button class="tool end" id="leaveBtn" disabled><span class="ico">📞</span><span>خروج</span></button>
  </div>
  <footer>آکادمی نایت · محیط کلاس آنلاین</footer>
