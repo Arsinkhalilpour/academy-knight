@@ -226,6 +226,7 @@ async function handleClassEvent(message, participant) {
   } else if (message.type === "board_state") {
     boardStrokes = Array.isArray(message.strokes) ? message.strokes.slice(-500) : [];
     boardAllowed = message.permission === true;
+    if (typeof message.chatEnabled === "boolean") { chatEnabled = message.chatEnabled; updateChatState(); }
     redrawBoard();
     updateBoardPermission();
     if (message.poll) {
@@ -505,7 +506,7 @@ async function joinLiveKit() {
     room.on(RoomEvent.ParticipantConnected, (participant) => {
       makeTile(participant.identity, participant.name);
       refreshPeople();
-      if (isStaff()) setTimeout(() => sendClassEvent({ type: "board_state", strokes: boardStrokes.slice(-500), permission: boardAllowed, poll: activePoll }), 700);
+      if (isStaff()) setTimeout(() => sendClassEvent({ type: "board_state", strokes: boardStrokes.slice(-500), permission: boardAllowed, poll: activePoll, chatEnabled }), 700);
     });
     room.on(RoomEvent.ParticipantDisconnected, (participant) => {
       $("lk-" + participant.identity)?.remove();
