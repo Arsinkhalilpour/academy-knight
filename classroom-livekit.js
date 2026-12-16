@@ -618,7 +618,7 @@ camBtn?.addEventListener("click", async () => {
   if (room) await room.localParticipant.setCameraEnabled(cameraEnabled);
   else guestStream.getVideoTracks().forEach(track => track.enabled = cameraEnabled);
   updateCameraUi();
-  const tile = room ? $("lk-" + room.localParticipant.identity) : document.querySelector(".video-grid .tile.local");
+  const tile = room ? $("lk-" + room.localParticipant.identity) : document.querySelector(".camera-strip .tile.local");
   if (tile) tile.querySelector(".avatar").hidden = cameraEnabled;
   if (!cameraEnabled && !room) tile.querySelector("video").hidden = true;
   if (cameraEnabled && !room) tile.querySelector("video").hidden = false;
