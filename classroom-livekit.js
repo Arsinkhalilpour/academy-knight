@@ -888,7 +888,7 @@ async function initializeMeetingTools() {
   }, { onConflict: "session_id,user_id" });
   if (attendanceError) console.warn("Attendance:", attendanceError.message);
   for (const id of ["addAgendaItem","addClassTask","createClassSchedule","createClassQuiz"]) if ($(id)) $(id).hidden = !isStaff();
-  await Promise.all([loadAgenda(), loadTasks(), loadQuestions(), loadSchedules(), loadAttendance(), loadQuizzes(), loadBreakoutRooms()]);
+  await Promise.all([loadAgenda(), loadTasks(), loadQuestions(), loadSchedules(), loadAttendance(), loadQuizzes(), loadBreakoutRooms(), loadFeedback()]);
 }
 async function loadAgenda() {
   if (!currentMeetingSessionId) return;
@@ -1126,3 +1126,20 @@ $("returnMainRoom")?.addEventListener("click",async()=>{
   await room.disconnect();room=null;
   await joinLiveKit(currentRoleMode,ROOM_NAME);
 });
+
+
+async function loadFeedback() {
+  if(!currentMeetingSessionId)return;
+  const box=$("feedbackList");if(!box)return;
+  if(!isStaff()){box.textContent="بازخورد ثبت‌شدهٔ شما برای معلم ارسال می‌شود.";return;}
+  const {data,error}=await supabase.from("ka_class_feedback").select("user_id,rating,comment,created_at")
+    .eq("session_id",currentMeetingSessionId).order("created_at",{ascending:false});
+  if(error){box.textContent="دریافت بازخوردها ناموفق بود.";return;}
+  box.replaceChildren();
+  const ids=[...new Set((data||[]).map(r=>r.user_id))];
+  let profiles=[];
+  if(ids.length){const p=await supabase.from("ka_profiles").select("id,full_name").in("id",ids);profiles=p.data||[];}
+  const names=new Map(profiles.map(p=>[p.id,p.full_name]));
+  (data||[]).forEach(item=>{const row=document.createElement("div");row.className="meeting-row";row.style.display="block";const title=document.createElement("strong");title.textContent=(names.get(item.user_id)||"دانش‌آموز")+" · "+item.rating+"/5";const note=document.createElement("small");note.textContent=item.comment||"بدون توضیح";row.append(title,note);box.append(row);});
+  if(!data?.length)box.textContent="هنوز بازخوردی ثبت نشده است.";
+}
