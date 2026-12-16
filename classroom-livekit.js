@@ -90,6 +90,7 @@ function showBoard() {
   $("boardCanvas").hidden = false;
   $("presentationVideo").hidden = true;
   $("stagePlaceholder").hidden = true;
+  if ($("sharedPresentation")) $("sharedPresentation").hidden = true;
   $("boardModeBtn")?.classList.add("active");
   setStageStatus("تختهٔ سفید کلاس");
   requestAnimationFrame(resizeBoard);
@@ -106,6 +107,7 @@ function showPresentationTrack(track, participant) {
   if (old && old !== attached) old.replaceWith(attached);
   $("boardCanvas").hidden = true;
   $("stagePlaceholder").hidden = true;
+  if ($("sharedPresentation")) $("sharedPresentation").hidden = true;
   $("boardModeBtn")?.classList.remove("active");
   setStageStatus("اشتراک صفحه: " + (participant?.name || "معلم"));
   attached.play().catch(() => {});
@@ -139,20 +141,46 @@ function updateBoardPermission() {
   if (label) label.textContent = isStaff() ? (boardAllowed ? "مشارکت دانش‌آموزان فعال است" : "تختهٔ معلم") : (boardAllowed ? "می‌توانی روی تخته بنویسی" : "منتظر اجازهٔ معلم برای نوشتن باش");
   $("studentDrawBtn")?.classList.toggle("active", boardAllowed);
 }
+function showSharedMedia(file, broadcast = false) {
+  const box = $("sharedPresentation"); if (!box || !file?.url) return;
+  box.replaceChildren(); box.hidden = false;
+  $("boardCanvas").hidden = true; $("presentationVideo").hidden = true; $("stagePlaceholder").hidden = true;
+  $("boardModeBtn")?.classList.remove("active");
+  const close = document.createElement("button"); close.className = "close-media"; close.textContent = "بستن نمایش";
+  close.onclick = () => { box.hidden = true; box.replaceChildren(); showBoard(); };
+  box.append(close);
+  const name = String(file.name || "").toLowerCase();
+  let media;
+  if (/\.(mp4|webm|mov|m4v|ogg)$/i.test(name)) {
+    media = document.createElement("video"); media.controls = true; media.autoplay = false; media.playsInline = true; media.src = file.url;
+  } else if (/\.(png|jpe?g|gif|webp|svg)$/i.test(name)) {
+    media = document.createElement("img"); media.alt = file.name || "تصویر ارائه"; media.src = file.url;
+  } else if (/\.pdf$/i.test(name)) {
+    media = document.createElement("iframe"); media.title = file.name || "سند ارائه"; media.src = file.url;
+  } else {
+    setStageStatus("این نوع فایل پیش‌نمایش مستقیم ندارد؛ از پیوند فایل استفاده کن."); box.hidden = true; return;
+  }
+  box.append(media);
+  setStageStatus("محتوای ارائه‌شده: " + (file.name || "فایل"));
+  if (broadcast && room && isStaff()) sendClassEvent({type:"file_present",file});
+}
 function addSharedFile(file) {
   const box = $("sharedFiles");
   if (!box || !file?.url) return;
   const card = document.createElement("div");
   card.className = "shared-file";
   const link = document.createElement("a");
-  link.href = file.url;
-  link.target = "_blank";
-  link.rel = "noopener noreferrer";
+  link.href = file.url; link.target = "_blank"; link.rel = "noopener noreferrer";
   link.textContent = "📎 " + (file.name || "دریافت فایل");
-  const note = document.createElement("div");
-  note.textContent = "فایل ارسالی معلم";
+  const note = document.createElement("div"); note.textContent = "فایل ارسالی معلم";
   note.style.cssText = "color:#667085;font-size:10px;margin-top:4px";
   card.append(link, note);
+  if (isStaff() && /\.(mp4|webm|mov|m4v|ogg|pdf|png|jpe?g|gif|webp)$/i.test(file.name || "")) {
+    const present = document.createElement("button"); present.type = "button"; present.textContent = "نمایش برای کلاس";
+    present.style.cssText = "margin-top:6px;border:0;border-radius:7px;padding:6px 8px;background:#e8f0fe;color:#174ea6;font:10px Tahoma;cursor:pointer";
+    present.onclick = () => showSharedMedia(file, true);
+    card.append(present);
+  }
   box.prepend(card);
 }
 function renderPoll() {
@@ -207,7 +235,7 @@ async function isStaffIdentity(participant) {
 }
 async function handleClassEvent(message, participant) {
   if (!message || typeof message !== "object") return;
-  const staffOnly = ["board_clear","board_permission","board_state","poll_start","poll_end","file_share","chat_visibility","chat_clear"].includes(message.type);
+  const staffOnly = ["board_clear","board_permission","board_state","poll_start","poll_end","file_share","chat_visibility","chat_clear","file_present"].includes(message.type);
   if (staffOnly && !(await isStaffIdentity(participant))) return;
   if (message.type === "chat_visibility") {
     chatEnabled = message.enabled === true;
@@ -250,6 +278,8 @@ async function handleClassEvent(message, participant) {
     renderPoll();
   } else if (message.type === "file_share" && message.file) {
     addSharedFile(message.file);
+  } else if (message.type === "file_present" && message.file) {
+    showSharedMedia(message.file, false);
   }
 }
 function setupBoardTools() {
