@@ -36,6 +36,12 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 let boardAllowed = false;
 let boardStrokes = [];
+let boardUndo = [];
+let boardRedo = [];
+let boardColor = "#202124";
+let boardWidth = 4;
+let boardEraser = false;
+let chatEnabled = true;
 let activePoll = null;
 let pollVotes = new Map();
 let lastBoardSend = 0;
@@ -105,6 +111,23 @@ function hidePresentation() {
   if (video) { video.pause(); video.srcObject = null; video.hidden = true; }
   showBoard();
 }
+function updateChatState() {
+  const form = $("chatForm"), notice = $("chatClosedNotice"), input = $("chatInput");
+  if (form) form.classList.toggle("hidden", !chatEnabled);
+  if (notice) notice.classList.toggle("hidden", chatEnabled);
+  if (input) input.disabled = !chatEnabled;
+  const toggle = $("toggleChatBtn");
+  if (toggle) toggle.textContent = chatEnabled ? "🔒 بستن گفت‌وگو برای همه" : "🔓 باز کردن گفت‌وگو برای همه";
+}
+function clearChatLog() {
+  const log = $("chatlog");
+  if (!log) return;
+  log.replaceChildren();
+  const empty = document.createElement("div");
+  empty.className = "chat-empty";
+  empty.textContent = "پیام‌های گفت‌وگو توسط معلم پاک شدند.";
+  log.append(empty);
+}
 function updateBoardPermission() {
   const canDraw = isStaff() || boardAllowed;
   if (boardCanvas) boardCanvas.style.cursor = canDraw ? "crosshair" : "default";
@@ -170,14 +193,31 @@ function renderPoll() {
   $("pollResults").textContent = isStaff() ? ("تعداد پاسخ‌ها: " + pollVotes.size) : (myVote !== undefined ? "پاسخت ثبت شده است." : (activePoll.active ? "یک گزینه را انتخاب کن." : "نظرسنجی پایان یافته است."));
   $("endPollBtn")?.classList.toggle("hidden", !isStaff() || !activePoll.active);
 }
-function handleClassEvent(message, participant) {
+async function isStaffIdentity(participant) {
+  if (!participant?.identity) return false;
+  if (participant.identity === userId) return isStaff();
+  try {
+    const { data } = await supabase.from("ka_profiles").select("role,approved").eq("user_id", participant.identity).maybeSingle();
+    return data?.approved === true && ["teacher","admin","creator"].includes(data.role);
+  } catch (_) { return false; }
+}
+async function handleClassEvent(message, participant) {
   if (!message || typeof message !== "object") return;
-  if (message.type === "board_stroke" && message.stroke) {
+  const staffOnly = ["board_clear","board_permission","board_state","poll_start","poll_end","file_share","chat_visibility","chat_clear"].includes(message.type);
+  if (staffOnly && !(await isStaffIdentity(participant))) return;
+  if (message.type === "chat_visibility") {
+    chatEnabled = message.enabled === true;
+    updateChatState();
+  } else if (message.type === "chat_clear") {
+    clearChatLog();
+  } else if (message.type === "board_stroke" && message.stroke) {
+    if (!isStaff() && !boardAllowed) return;
     boardStrokes.push(message.stroke);
     if (boardStrokes.length > 500) boardStrokes.shift();
     drawBoardStroke(message.stroke);
   } else if (message.type === "board_clear") {
     boardStrokes = [];
+    boardUndo = []; boardRedo = [];
     redrawBoard();
   } else if (message.type === "board_permission") {
     boardAllowed = message.enabled === true;
@@ -215,6 +255,7 @@ function setupBoardTools() {
   boardCanvas.addEventListener("pointerdown", event => {
     if (!room || (!isStaff() && !boardAllowed) || $("boardCanvas").hidden) return;
     drawing = true;
+    if (isStaff()) { boardUndo.push(boardStrokes.slice()); if (boardUndo.length > 100) boardUndo.shift(); boardRedo = []; }
     boardCanvas.setPointerCapture(event.pointerId);
     const rect = boardCanvas.getBoundingClientRect();
     previous = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
@@ -226,7 +267,7 @@ function setupBoardTools() {
     lastBoardSend = now;
     const rect = boardCanvas.getBoundingClientRect();
     const next = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
-    const stroke = { px: previous.x, py: previous.y, x: next.x, y: next.y, color: "#202124", width: 3 };
+    const stroke = { px: previous.x, py: previous.y, x: next.x, y: next.y, color: boardEraser && isStaff() ? "#ffffff" : (isStaff() ? boardColor : "#202124"), width: isStaff() ? (boardEraser ? Math.max(18, boardWidth * 3) : boardWidth) : 3 };
     previous = next;
     boardStrokes.push(stroke);
     if (boardStrokes.length > 500) boardStrokes.shift();
@@ -239,9 +280,27 @@ function setupBoardTools() {
   $("boardModeBtn")?.addEventListener("click", showBoard);
   $("clearBoardBtn")?.addEventListener("click", async () => {
     if (!isStaff() || !room) return;
+    boardUndo.push(boardStrokes.slice()); boardRedo = [];
     boardStrokes = [];
     redrawBoard();
     await sendClassEvent({ type: "board_clear" });
+  });
+  $("boardColor")?.addEventListener("input", event => { boardColor = event.target.value; boardEraser = false; $("eraserBtn")?.classList.remove("active"); });
+  $("boardWidth")?.addEventListener("change", event => { boardWidth = Number(event.target.value) || 4; });
+  $("eraserBtn")?.addEventListener("click", () => { boardEraser = !boardEraser; $("eraserBtn").classList.toggle("active", boardEraser); });
+  $("undoBoardBtn")?.addEventListener("click", async () => {
+    if (!isStaff() || !room || !boardUndo.length) return;
+    boardRedo.push(boardStrokes.slice()); boardStrokes = boardUndo.pop(); redrawBoard();
+    await sendClassEvent({ type: "board_state", strokes: boardStrokes.slice(-500), permission: boardAllowed, poll: activePoll });
+  });
+  $("redoBoardBtn")?.addEventListener("click", async () => {
+    if (!isStaff() || !room || !boardRedo.length) return;
+    boardUndo.push(boardStrokes.slice()); boardStrokes = boardRedo.pop(); redrawBoard();
+    await sendClassEvent({ type: "board_state", strokes: boardStrokes.slice(-500), permission: boardAllowed, poll: activePoll });
+  });
+  $("saveBoardBtn")?.addEventListener("click", () => {
+    if (!isStaff() || !boardCanvas) return;
+    const link = document.createElement("a"); link.download = "knight-class-board.png"; link.href = boardCanvas.toDataURL("image/png"); link.click();
   });
   $("studentDrawBtn")?.addEventListener("click", async () => {
     if (!isStaff() || !room) return;
@@ -459,9 +518,9 @@ async function joinLiveKit() {
     room.on(RoomEvent.DataReceived, (payload, participant) => {
       try {
         const message = JSON.parse(decoder.decode(payload));
-        if (message.type === "chat") appendMessage(participant?.name || "عضو کلاس", message.text);
+        if (message.type === "chat" && chatEnabled) appendMessage(participant?.name || "عضو کلاس", message.text);
         if (message.type === "hand") refreshPeople();
-        handleClassEvent(message, participant);
+        await handleClassEvent(message, participant);
       } catch (_) {}
     });
     await room.connect(credentials.server_url, credentials.participant_token);
@@ -481,6 +540,7 @@ async function joinLiveKit() {
     updateCameraUi();
     shareBtn.disabled = !isStaff();
     document.querySelectorAll(".teacher-only").forEach(el => el.classList.toggle("hidden", !isStaff()));
+    updateChatState();
     leaveBtn.disabled = false;
     updateBoardPermission();
     requestAnimationFrame(resizeBoard);
@@ -673,8 +733,18 @@ chatForm?.addEventListener("submit", async (event) => {
   const input = $("chatInput");
   const value = input.value.trim();
   if (!value) return;
+  if (!chatEnabled) { setStatus("گفت‌وگو توسط معلم بسته شده است."); return; }
   if (!room) { setStatus("برای ارسال پیام ابتدا وارد کلاس شو."); return; }
   await room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ type: "chat", text: value })), { reliable: true });
   appendMessage(userName, value);
   input.value = "";
+});
+$("toggleChatBtn")?.addEventListener("click", async () => {
+  if (!isStaff() || !room) return;
+  chatEnabled = !chatEnabled; updateChatState();
+  await sendClassEvent({ type: "chat_visibility", enabled: chatEnabled });
+});
+$("clearChatBtn")?.addEventListener("click", async () => {
+  if (!isStaff() || !room) return;
+  clearChatLog(); await sendClassEvent({ type: "chat_clear" });
 });
