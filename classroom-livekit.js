@@ -211,7 +211,8 @@ async function handleClassEvent(message, participant) {
   } else if (message.type === "chat_clear") {
     clearChatLog();
   } else if (message.type === "board_stroke" && message.stroke) {
-    if (!isStaff() && !boardAllowed) return;
+    const senderIsStaff = await isStaffIdentity(participant);
+    if (!senderIsStaff && !boardAllowed) return;
     boardStrokes.push(message.stroke);
     if (boardStrokes.length > 500) boardStrokes.shift();
     drawBoardStroke(message.stroke);
@@ -515,7 +516,7 @@ async function joinLiveKit() {
       setConnection("● ارتباط قطع شد");
       setStatus("ارتباط با کلاس قطع شد.");
     });
-    room.on(RoomEvent.DataReceived, (payload, participant) => {
+    room.on(RoomEvent.DataReceived, async (payload, participant) => {
       try {
         const message = JSON.parse(decoder.decode(payload));
         if (message.type === "chat" && chatEnabled) appendMessage(participant?.name || "عضو کلاس", message.text);
