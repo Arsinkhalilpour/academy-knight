@@ -49,8 +49,10 @@ let chatEnabled = true;
 let activePoll = null;
 let pollVotes = new Map();
 let lastBoardSend = 0;
+let pendingBoardStrokes = [];
+const staffIdentityCache = new Map();
 const boardCanvas = $("boardCanvas");
-const boardCtx = boardCanvas?.getContext("2d");
+const boardCtx = boardCanvas?.getContext("2d", { alpha: false });
 const stageStatus = $("stageStatus");
 
 function setStageStatus(text) { if (stageStatus) stageStatus.textContent = text; }
@@ -67,6 +69,8 @@ function resizeBoard() {
   boardCanvas.width = Math.round(rect.width * ratio);
   boardCanvas.height = Math.round(rect.height * ratio);
   boardCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  boardCtx.fillStyle = "#ffffff";
+  boardCtx.fillRect(0, 0, rect.width, rect.height);
   redrawBoard();
 }
 function drawBoardStroke(stroke) {
@@ -83,7 +87,8 @@ function drawBoardStroke(stroke) {
 }
 function redrawBoard() {
   if (!boardCtx || !boardCanvas) return;
-  boardCtx.clearRect(0, 0, boardCanvas.clientWidth, boardCanvas.clientHeight);
+  boardCtx.fillStyle = "#ffffff";
+  boardCtx.fillRect(0, 0, boardCanvas.clientWidth, boardCanvas.clientHeight);
   for (const stroke of boardStrokes) drawBoardStroke(stroke);
 }
 function showBoard() {
@@ -228,10 +233,13 @@ function renderPoll() {
 async function isStaffIdentity(participant) {
   if (!participant?.identity) return false;
   if (participant.identity === userId) return isStaff();
+  if (staffIdentityCache.has(participant.identity)) return staffIdentityCache.get(participant.identity);
   try {
     const { data, error } = await supabase.rpc("ka_is_approved_staff", { p_user_id: participant.identity });
-    return !error && data === true;
-  } catch (_) { return false; }
+    const allowed = !error && data === true;
+    staffIdentityCache.set(participant.identity, allowed);
+    return allowed;
+  } catch (_) { staffIdentityCache.set(participant.identity, false); return false; }
 }
 async function handleClassEvent(message, participant) {
   if (!message || typeof message !== "object") return;
@@ -242,12 +250,16 @@ async function handleClassEvent(message, participant) {
     updateChatState();
   } else if (message.type === "chat_clear") {
     clearChatLog();
-  } else if (message.type === "board_stroke" && message.stroke) {
+  } else if ((message.type === "board_stroke" && message.stroke) || (message.type === "board_strokes" && Array.isArray(message.strokes))) {
     const senderIsStaff = await isStaffIdentity(participant);
     if (!senderIsStaff && !boardAllowed) return;
-    boardStrokes.push(message.stroke);
-    if (boardStrokes.length > 500) boardStrokes.shift();
-    drawBoardStroke(message.stroke);
+    const incoming = message.type === "board_stroke" ? [message.stroke] : message.strokes;
+    for (const stroke of incoming) {
+      if (!stroke) continue;
+      boardStrokes.push(stroke);
+      drawBoardStroke(stroke);
+    }
+    if (boardStrokes.length > 500) boardStrokes.splice(0, boardStrokes.length - 500);
   } else if (message.type === "board_clear") {
     boardStrokes = [];
     boardUndo = []; boardRedo = [];
@@ -305,11 +317,15 @@ function setupBoardTools() {
     const rect = boardCanvas.getBoundingClientRect();
     previous = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
   });
+  const flushBoardStrokes = () => {
+    if (!pendingBoardStrokes.length) return;
+    const batch = pendingBoardStrokes;
+    pendingBoardStrokes = [];
+    lastBoardSend = performance.now();
+    sendClassEvent({ type: "board_strokes", strokes: batch });
+  };
   boardCanvas.addEventListener("pointermove", event => {
     if (!drawing || !previous) return;
-    const now = performance.now();
-    if (now - lastBoardSend < 24) return;
-    lastBoardSend = now;
     const rect = boardCanvas.getBoundingClientRect();
     const next = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
     const stroke = { px: previous.x, py: previous.y, x: next.x, y: next.y, color: boardEraser && isStaff() ? "#ffffff" : (isStaff() ? boardColor : "#202124"), width: isStaff() ? (boardEraser ? Math.max(18, boardWidth * 3) : boardWidth) : 3 };
@@ -317,9 +333,10 @@ function setupBoardTools() {
     boardStrokes.push(stroke);
     if (boardStrokes.length > 500) boardStrokes.shift();
     drawBoardStroke(stroke);
-    sendClassEvent({ type: "board_stroke", stroke });
+    pendingBoardStrokes.push(stroke);
+    if (performance.now() - lastBoardSend >= 50) flushBoardStrokes();
   });
-  const stop = () => { drawing = false; previous = null; };
+  const stop = () => { flushBoardStrokes(); drawing = false; previous = null; };
   boardCanvas.addEventListener("pointerup", stop);
   boardCanvas.addEventListener("pointercancel", stop);
   $("boardModeBtn")?.addEventListener("click", showBoard);
