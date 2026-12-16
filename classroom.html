@@ -59,6 +59,12 @@
    <button class="stage-tool teacher-only hidden" id="pollBtn" type="button">📊 نظرسنجی</button>
    <button class="stage-tool teacher-only hidden" id="studentDrawBtn" type="button">✍️ اجازه مشارکت</button>
    <button class="stage-tool teacher-only hidden" id="clearBoardBtn" type="button">🧹 پاک کردن تخته</button>
+   <label class="stage-tool teacher-only hidden" for="boardColor">🎨 رنگ <input id="boardColor" type="color" value="#202124" style="width:25px;height:20px;vertical-align:middle;border:0;background:transparent"></label>
+   <label class="stage-tool teacher-only hidden" for="boardWidth">اندازه <select id="boardWidth" style="border:0;background:transparent;font:12px Tahoma"><option value="2">نازک</option><option value="4" selected>معمولی</option><option value="8">ضخیم</option><option value="14">خیلی ضخیم</option></select></label>
+   <button class="stage-tool teacher-only hidden" id="eraserBtn" type="button">🧽 پاک‌کن</button>
+   <button class="stage-tool teacher-only hidden" id="undoBoardBtn" type="button">↶ بازگشت</button>
+   <button class="stage-tool teacher-only hidden" id="redoBoardBtn" type="button">↷ انجام دوباره</button>
+   <button class="stage-tool teacher-only hidden" id="saveBoardBtn" type="button">⬇️ ذخیره تخته</button>
    <span class="student-draw-note" id="boardPermissionText">تختهٔ کلاس</span>
   </div>
   <div class="stage-content" id="stageContent">
@@ -105,6 +111,8 @@
  <div class="side-content" id="chatPanel">
   <h3 class="pod-title">گفت‌وگوی کلاسی</h3>
   <div class="notice">پیام‌ها فقط برای اعضای همین کلاس هستند.</div>
+  <div class="teacher-only hidden" id="chatTeacherTools" style="display:flex;gap:7px;flex-wrap:wrap"><button class="stage-tool" id="toggleChatBtn" type="button">🔒 بستن گفت‌وگو برای همه</button><button class="stage-tool" id="clearChatBtn" type="button">🧹 پاک کردن پیام‌ها برای همه</button></div>
+  <div id="chatClosedNotice" class="notice hidden">گفت‌وگوی کلاسی توسط معلم بسته شده است.</div>
   <div class="chatlog" id="chatlog"><div class="chat-empty">هنوز پیامی فرستاده نشده است.<br>اولین پیام را بنویس!</div></div>
   <form class="chatform" id="chatForm"><input id="chatInput" maxlength="300" placeholder="ارسال پیام..." autocomplete="off"><button type="submit">ارسال</button></form>
  </div>
