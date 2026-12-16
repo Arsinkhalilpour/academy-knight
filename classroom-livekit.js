@@ -5,6 +5,7 @@ const SUPABASE_KEY = "sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
 const TOKEN_URL = SUPABASE_URL + "/functions/v1/livekit-token";
 const ROOM_NAME = "KNIGHT-CLASS";
 let activeRoomName = ROOM_NAME;
+let currentRoleMode = null;
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = (id) => document.getElementById(id);
@@ -461,6 +462,7 @@ async function getIdentity(requestedRole = null) {
 }
 
 async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
+  if (requestedRole !== null) currentRoleMode = requestedRole;
   activeRoomName = requestedRoom;
   if (joinBtn) joinBtn.disabled = true;
   setStatus("در حال دریافت مجوز امن ورود به کلاس...");
@@ -1064,7 +1066,7 @@ async function loadBreakoutRooms() {
       if(currentMeetingSessionId&&userId)await supabase.from("ka_class_attendance").update({left_at:new Date().toISOString()}).eq("session_id",currentMeetingSessionId).eq("user_id",userId);
       await room.disconnect();room=null;
       setStatus("در حال ورود به "+item.title+"...");
-      await joinLiveKit(null,item.room_name);
+      await joinLiveKit(currentRoleMode,item.room_name);
     };
     row.append(join);box.append(row);
   });
@@ -1090,5 +1092,5 @@ $("returnMainRoom")?.addEventListener("click",async()=>{
   if(activeRoomName===ROOM_NAME||!room)return;
   if(currentMeetingSessionId&&userId)await supabase.from("ka_class_attendance").update({left_at:new Date().toISOString()}).eq("session_id",currentMeetingSessionId).eq("user_id",userId);
   await room.disconnect();room=null;
-  await joinLiveKit(null,ROOM_NAME);
+  await joinLiveKit(currentRoleMode,ROOM_NAME);
 });
