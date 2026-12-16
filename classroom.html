@@ -40,6 +40,22 @@
 .hidden{display:none!important}footer{text-align:center;color:#80868b;font-size:10px;padding:8px}
 @media(max-width:900px){.layout{grid-template-columns:1fr;padding:12px}.side{min-height:320px;max-height:480px}.lesson-stage{min-height:390px;height:55vh}.camera-strip{max-height:160px}}
 @media(max-width:560px){.topbar{height:60px;padding:0 12px}.brand{font-size:13px}.brand-mark{width:32px;height:32px}.room-info{display:none}.layout{padding:10px}.stage-top h1{font-size:15px}.lesson-stage{min-height:360px;height:55vh}.stage-tools{gap:6px;padding:8px}.stage-tool{padding:8px;font-size:10px}.camera-strip .tile{flex-basis:150px;height:105px;min-height:100px}.tile{min-height:190px}.toolbar{gap:7px;padding-top:13px}.tool{min-width:53px;height:52px;padding:5px 9px}.side{min-height:300px}}
+
+/* Adobe Connect-inspired meeting workspace */
+.connect-hub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 14px}
+.connect-hub details{background:#fff;border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}
+.connect-hub summary{list-style:none;cursor:pointer;padding:12px 10px;font-size:12px;font-weight:700;color:#25344a;display:flex;align-items:center;gap:7px}
+.connect-hub summary::-webkit-details-marker{display:none}
+.connect-hub summary:after{content:'＋';margin-inline-start:auto;color:var(--blue)}
+.connect-hub details[open] summary:after{content:'−'}
+.connect-hub .hub-items{padding:0 10px 10px;display:grid;gap:6px}
+.hub-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;background:#f7f9fc;font-size:10px;color:#344054}
+.hub-item .state{font-size:9px;white-space:nowrap;color:#137333;background:#e6f4ea;padding:3px 6px;border-radius:12px}
+.hub-item .state.planned{color:#8a5b00;background:#fff4d6}
+.connect-heading{display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px;font-size:12px;color:#344054}
+.connect-heading small{font-size:10px;color:var(--muted);font-weight:400}
+@media(max-width:1050px){.connect-hub{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.connect-hub{grid-template-columns:1fr 1fr;gap:6px}.connect-hub summary{font-size:10px;padding:10px 7px}.hub-item{font-size:9px;padding:6px}}
 </style>
 </head>
 <body>
@@ -51,6 +67,59 @@
 <section id="entryGate" style="max-width:560px;margin:45px auto;padding:24px;background:white;border:1px solid #e1e5ea;border-radius:20px;text-align:center"><h1>⚔️ ورود به کلاس آنلاین</h1><p>روش ورودت را انتخاب کن.</p><button id="studentEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#1a73e8;color:white;border:0;border-radius:12px;font:bold 14px Tahoma">🎓 ورود به‌عنوان دانش‌آموز</button><button id="teacherEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#e8f0fe;color:#174ea6;border:0;border-radius:12px;font:bold 14px Tahoma">👩‍🏫 ورود به‌عنوان معلم</button><button id="adminEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#f1f3f4;color:#202124;border:0;border-radius:12px;font:bold 14px Tahoma">🛡️ ورود به‌عنوان مدیر</button><button id="creatorEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#fff4d6;color:#7a4d00;border:0;border-radius:12px;font:bold 14px Tahoma">⚔️ ورود به‌عنوان سازنده</button><button id="creatorStudentEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#f3e8ff;color:#663399;border:0;border-radius:12px;font:bold 14px Tahoma">🎓 ورود به‌عنوان سازنده دانش‌آموز</button><button id="guestEntry" style="display:block;width:100%;padding:14px;margin:12px 0;background:#e8f0fe;color:#1a73e8;border:0;border-radius:12px;font: bold 14px Tahoma">👤 ورود به‌عنوان مهمان</button><div id="guestForm" hidden><input id="guestName" maxlength="40" placeholder="نام و نام خانوادگی" style="width:100%;padding:13px;margin:10px 0;border:1px solid #ddd;border-radius:10px;font:14px Tahoma"><button id="sendGuestRequest" style="padding:12px 18px;background:#1a73e8;color:white;border:0;border-radius:10px;font:14px Tahoma">ارسال درخواست</button></div><p id="entryStatus" role="status"></p><section id="teacherRequests" hidden><h3>درخواست‌های ورود مهمان</h3><div id="requestList"></div><button id="enterTeacherRoom" style="padding:12px;background:#1a73e8;color:white;border:0;border-radius:10px">ورود معلم به کلاس</button></section></section><div class="layout" id="classLayout" style="display:none">
 <section class="workspace">
  <div class="stage-top"><div><h1>اتاق کلاس آنلاین</h1><p id="clock">برای شروع، دوربین و میکروفون را روشن کن.</p></div><div class="live-status" id="connectionStatus">● آماده اتصال</div></div>
+ <div class="connect-heading"><strong>مرکز امکانات جلسه</strong><small>محیط یکپارچهٔ کلاس و کنفرانس آکادمی نایت</small></div>
+ <section class="connect-hub" aria-label="امکانات کلاس آنلاین">
+  <details open><summary>🎙️ ارتباط و رسانه</summary><div class="hub-items">
+   <div class="hub-item">ضبط صدا و تصویر <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">تماس صوتی و تصویری <span class="state">پایه فعال</span></div>
+   <div class="hub-item">چت و تماس خصوصی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">اشتراک صفحه و پخش ویدئو <span class="state">اشتراک صفحه فعال</span></div>
+   <div class="hub-item">VOIP و پخش زنده <span class="state planned">نیازمند توسعه</span></div>
+  </div></details>
+  <details><summary>👥 مدیریت جلسه</summary><div class="hub-items">
+   <div class="hub-item">مدیریت شرکت‌کنندگان <span class="state">فعال</span></div>
+   <div class="hub-item">اتاق‌های گروهی و زیرمجموعه <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">حضور و غیاب و مدیریت رویداد <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">دستور جلسه و وظایف <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">مدیریت پروژه و محتوا <span class="state planned">نیازمند توسعه</span></div>
+  </div></details>
+  <details><summary>🧑‍🏫 ابزارهای آموزشی</summary><div class="hub-items">
+   <div class="hub-item">تخته سفید و حاشیه‌نویسی <span class="state">تخته فعال</span></div>
+   <div class="hub-item">نوشتن مشارکتی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">فایل و اسناد آموزشی <span class="state">ارسال پایه فعال</span></div>
+   <div class="hub-item">ارائه و اسلایدشو <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">آزمون و پرسش‌وپاسخ <span class="state planned">نیازمند توسعه</span></div>
+  </div></details>
+  <details><summary>📊 تعامل و گزارش</summary><div class="hub-items">
+   <div class="hub-item">نظرسنجی و رأی‌گیری <span class="state">فعال</span></div>
+   <div class="hub-item">بالا بردن دست <span class="state">فعال</span></div>
+   <div class="hub-item">بازخورد و همکاری گروهی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">داشبورد فعالیت و آمار زنده <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">گزارش‌گیری و تحلیل <span class="state planned">نیازمند توسعه</span></div>
+  </div></details>
+  <details><summary>📅 پیش از جلسه</summary><div class="hub-items">
+   <div class="hub-item">دعوت‌نامه و یادآوری ایمیلی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">تقویم و زمان‌بندی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">ثبت‌نام و مدیریت دعوت <span class="state planned">نیازمند توسعه</span></div>
+  </div></details>
+  <details><summary>🌐 شخصی‌سازی و زبان</summary><div class="hub-items">
+   <div class="hub-item">چندزبانه‌سازی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">برند و قالب اختصاصی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">فرم و یکپارچه‌سازی وب‌سایت <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">موبایل و CRM <span class="state planned">نیازمند توسعه</span></div>
+  </div></details>
+  <details><summary>🎮 امکانات پیشرفته</summary><div class="hub-items">
+   <div class="hub-item">اتاق‌های وبینار و پخش درخواستی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">ضبط و بازپخش جلسه <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">بازی و شبیه‌سازی آموزشی <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">ابزار ضبط شخص ثالث <span class="state planned">نیازمند توسعه</span></div>
+  </div></details>
+  <details><summary>🗂️ محتوا و منابع</summary><div class="hub-items">
+   <div class="hub-item">ورود و خروج اطلاعات <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">تالار گفت‌وگو و منابع <span class="state planned">نیازمند توسعه</span></div>
+   <div class="hub-item">مدیریت مواد و فایل‌ها <span class="state planned">نیازمند توسعه</span></div>
+  </div></details>
+ </section>
  <section class="lesson-stage" aria-label="فضای آموزشی کلاس">
   <div class="stage-tools">
    <button class="stage-tool active" id="boardModeBtn" type="button">🧑‍🏫 تخته</button>
