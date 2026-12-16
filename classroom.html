@@ -42,8 +42,9 @@
 @media(max-width:560px){.topbar{height:60px;padding:0 12px}.brand{font-size:13px}.brand-mark{width:32px;height:32px}.room-info{display:none}.layout{padding:10px}.stage-top h1{font-size:15px}.lesson-stage{min-height:360px;height:55vh}.stage-tools{gap:6px;padding:8px}.stage-tool{padding:8px;font-size:10px}.camera-strip .tile{flex-basis:150px;height:105px;min-height:100px}.tile{min-height:190px}.toolbar{gap:7px;padding-top:13px}.tool{min-width:53px;height:52px;padding:5px 9px}.side{min-height:300px}}
 
 /* Adobe Connect-inspired meeting workspace */
-.connect-hub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0 0 14px}
-.connect-hub details{background:#fff;border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}
+.connect-hub{display:grid;grid-template-columns:1fr;gap:0;margin:0 0 14px;padding:8px 14px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 20px #2021240a}
+.connect-hub details{background:transparent;border:0;border-bottom:1px solid #e8edf3;border-radius:0;min-width:0;overflow:hidden}
+.connect-hub details:last-child{border-bottom:0}
 .connect-hub summary{list-style:none;cursor:pointer;padding:12px 10px;font-size:12px;font-weight:700;color:#25344a;display:flex;align-items:center;gap:7px}
 .connect-hub summary::-webkit-details-marker{display:none}
 .connect-hub summary:after{content:'＋';margin-inline-start:auto;color:var(--blue)}
@@ -54,8 +55,8 @@
 .hub-item .state.planned{color:#8a5b00;background:#fff4d6}
 .connect-heading{display:flex;justify-content:space-between;align-items:center;margin:0 2px 8px;font-size:12px;color:#344054}
 .connect-heading small{font-size:10px;color:var(--muted);font-weight:400}
-@media(max-width:1050px){.connect-hub{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.connect-hub{grid-template-columns:1fr 1fr;gap:6px}.connect-hub summary{font-size:10px;padding:10px 7px}.hub-item{font-size:9px;padding:6px}}
+@media(max-width:1050px){.connect-hub{grid-template-columns:1fr}}
+@media(max-width:560px){.connect-hub{grid-template-columns:1fr;padding:6px 10px}.connect-hub summary{font-size:11px;padding:11px 6px}.hub-item{font-size:10px;padding:7px}}
 /* Shared media presentation */.shared-presentation{position:absolute;inset:0;z-index:3;background:#111;display:grid;place-items:center;padding:12px}.shared-presentation iframe,.shared-presentation video,.shared-presentation img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;border:0;background:#111}.shared-presentation .close-media{position:absolute;top:10px;left:10px;z-index:4;border:0;border-radius:8px;padding:8px 12px;background:#fff;color:#222;cursor:pointer;font:12px Tahoma}/* Functional meeting management tools */.meeting-tools{margin:12px 0 16px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px}.meeting-tools h2{font-size:15px;margin:0 0 10px;color:#25344a}.meeting-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.meeting-card{min-width:0;border:1px solid #e6eaf0;border-radius:11px;padding:11px;background:#fbfcfe}.meeting-card h3{font-size:12px;margin:0 0 9px;color:#344054}.meeting-card input,.meeting-card textarea,.meeting-card select{box-sizing:border-box;width:100%;margin:4px 0;padding:9px;border:1px solid #d8dee8;border-radius:8px;font:12px Tahoma;background:white}.meeting-card textarea{min-height:58px;resize:vertical}.meeting-card button{border:0;border-radius:8px;background:#2457a7;color:white;padding:8px 10px;font:11px Tahoma;cursor:pointer;margin-top:5px}.meeting-card button:disabled{opacity:.5;cursor:not-allowed}.meeting-list{display:grid;gap:6px;max-height:180px;overflow:auto;margin-top:8px}.meeting-row{padding:7px 8px;border-radius:8px;background:#f1f5fa;font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:8px}.meeting-row small{color:#667085}.meeting-actions{display:flex;gap:6px;flex-wrap:wrap}.meeting-actions button.secondary{background:#e8eef8;color:#23436d}.meeting-status{font-size:11px;color:#667085;margin:8px 0;min-height:16px}@media(max-width:900px){.meeting-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.meeting-grid{grid-template-columns:1fr}}</style>
 </head>
 <body>
