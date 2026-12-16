@@ -235,7 +235,7 @@ async function isStaffIdentity(participant) {
 }
 async function handleClassEvent(message, participant) {
   if (!message || typeof message !== "object") return;
-  const staffOnly = ["board_clear","board_permission","board_state","poll_start","poll_end","file_share","chat_visibility","chat_clear","file_present"].includes(message.type);
+  const staffOnly = ["board_clear","board_permission","board_state","poll_start","poll_end","file_share","chat_visibility","chat_clear","file_present"].includes(message.type) || (message.type === "meeting_refresh" && ["agenda","tasks","schedule","quiz","breakouts"].includes(message.scope));
   if (staffOnly && !(await isStaffIdentity(participant))) return;
   if (message.type === "chat_visibility") {
     chatEnabled = message.enabled === true;
@@ -280,6 +280,15 @@ async function handleClassEvent(message, participant) {
     addSharedFile(message.file);
   } else if (message.type === "file_present" && message.file) {
     showSharedMedia(message.file, false);
+  } else if (message.type === "meeting_refresh") {
+    if (message.scope === "agenda") loadAgenda();
+    else if (message.scope === "tasks") loadTasks();
+    else if (message.scope === "questions") loadQuestions();
+    else if (message.scope === "schedule") loadSchedules();
+    else if (message.scope === "quiz") loadQuizzes();
+    else if (message.scope === "breakouts") loadBreakoutRooms();
+    else if (message.scope === "feedback") loadFeedback();
+    else if (message.scope === "attendance") loadAttendance();
   }
 }
 function setupBoardTools() {
@@ -543,6 +552,7 @@ async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
       makeTile(participant.identity, participant.name);
       refreshPeople();
       refreshPrivateRecipients();
+      loadAttendance();
       if (isStaff()) setTimeout(() => sendClassEvent({ type: "board_state", strokes: boardStrokes.slice(-500), permission: boardAllowed, poll: activePoll, chatEnabled }), 700);
     });
     room.on(RoomEvent.ParticipantDisconnected, (participant) => {
@@ -550,6 +560,7 @@ async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
       tiles.delete(participant.identity);
       refreshPeople();
       refreshPrivateRecipients();
+      loadAttendance();
     });
     room.on(RoomEvent.Disconnected, () => {
       setConnection("● ارتباط قطع شد");
@@ -902,7 +913,7 @@ async function loadAgenda() {
     row.append(label);
     if (isStaff()) {
       const btn = document.createElement("button"); btn.textContent = item.completed ? "بازگشایی" : "انجام شد";
-      btn.onclick = async () => { const { error } = await supabase.from("ka_class_agenda").update({completed:!item.completed}).eq("id",item.id); if(error){meetingStatus("agendaList",error.message);return;} loadAgenda(); };
+      btn.onclick = async () => { const { error } = await supabase.from("ka_class_agenda").update({completed:!item.completed}).eq("id",item.id); if(error){meetingStatus("agendaList",error.message);return;} loadAgenda();sendClassEvent({type:"meeting_refresh",scope:"agenda"}); };
       row.append(btn);
     }
     box.append(row);
@@ -922,7 +933,7 @@ async function loadTasks() {
     row.append(label);
     if (isStaff()) {
       const btn = document.createElement("button"); btn.textContent = item.completed ? "بازگشایی" : "تکمیل";
-      btn.onclick = async () => { const {error}=await supabase.from("ka_class_tasks").update({completed:!item.completed}).eq("id",item.id); if(error){meetingStatus("taskList",error.message);return;} loadTasks(); };
+      btn.onclick = async () => { const {error}=await supabase.from("ka_class_tasks").update({completed:!item.completed}).eq("id",item.id); if(error){meetingStatus("taskList",error.message);return;} loadTasks();sendClassEvent({type:"meeting_refresh",scope:"tasks"}); };
       row.append(btn);
     }
     box.append(row);
@@ -939,7 +950,7 @@ async function loadQuestions() {
     const row=document.createElement("div");row.className="meeting-row";row.style.display="block";
     const q=document.createElement("div");q.textContent=item.display_name+": "+item.question;row.append(q);
     const a=document.createElement("small");a.textContent=item.answer?"پاسخ معلم: "+item.answer:"در انتظار پاسخ معلم";row.append(a);
-    if(isStaff()&&!item.answer){const btn=document.createElement("button");btn.textContent="پاسخ";btn.onclick=async()=>{const answer=prompt("پاسخ معلم را بنویس:");if(!answer?.trim())return;const {error}=await supabase.from("ka_class_questions").update({answer:answer.trim(),answered_by:userId}).eq("id",item.id);if(error){meetingStatus("questionList",error.message);return;}loadQuestions();};row.append(btn);}
+    if(isStaff()&&!item.answer){const btn=document.createElement("button");btn.textContent="پاسخ";btn.onclick=async()=>{const answer=prompt("پاسخ معلم را بنویس:");if(!answer?.trim())return;const {error}=await supabase.from("ka_class_questions").update({answer:answer.trim(),answered_by:userId}).eq("id",item.id);if(error){meetingStatus("questionList",error.message);return;}loadQuestions();sendClassEvent({type:"meeting_refresh",scope:"questions"});};row.append(btn);}
     box.append(row);
   });
   if(!data?.length)box.textContent="هنوز پرسشی ثبت نشده است.";
@@ -988,24 +999,24 @@ $("sendPrivateChat")?.addEventListener("click",async()=>{
 $("addAgendaItem")?.addEventListener("click",async()=>{
   const title=$("agendaInput").value.trim();if(!isStaff()||!currentMeetingSessionId||title.length<2){meetingStatus("agendaList","معلم باید وارد جلسه شده باشد و عنوان را وارد کند.");return;}
   const {error}=await supabase.from("ka_class_agenda").insert({session_id:currentMeetingSessionId,title,created_by:userId,sort_order:Date.now()});
-  if(error){meetingStatus("agendaList","ثبت دستور جلسه ناموفق بود: "+error.message);return;}$("agendaInput").value="";loadAgenda();
+  if(error){meetingStatus("agendaList","ثبت دستور جلسه ناموفق بود: "+error.message);return;}$("agendaInput").value="";loadAgenda();sendClassEvent({type:"meeting_refresh",scope:"agenda"});
 });
 $("addClassTask")?.addEventListener("click",async()=>{
   const title=$("taskInput").value.trim();if(!isStaff()||!currentMeetingSessionId||title.length<2){meetingStatus("taskList","معلم باید وارد جلسه شده باشد و عنوان وظیفه را وارد کند.");return;}
   const due=$("taskDue").value?new Date($("taskDue").value).toISOString():null;
   const {error}=await supabase.from("ka_class_tasks").insert({session_id:currentMeetingSessionId,title,due_at:due,created_by:userId});
-  if(error){meetingStatus("taskList","ثبت وظیفه ناموفق بود: "+error.message);return;}$("taskInput").value="";loadTasks();
+  if(error){meetingStatus("taskList","ثبت وظیفه ناموفق بود: "+error.message);return;}$("taskInput").value="";loadTasks();sendClassEvent({type:"meeting_refresh",scope:"tasks"});
 });
 $("sendClassQuestion")?.addEventListener("click",async()=>{
   const question=$("questionInput").value.trim();if(!currentMeetingSessionId||question.length<2){meetingStatus("questionList","جلسه فعال نیست یا سؤال خیلی کوتاه است.");return;}
   const {error}=await supabase.from("ka_class_questions").insert({session_id:currentMeetingSessionId,user_id:userId,display_name:userName,question});
-  if(error){meetingStatus("questionList","ارسال سؤال ناموفق بود: "+error.message);return;}$("questionInput").value="";loadQuestions();
+  if(error){meetingStatus("questionList","ارسال سؤال ناموفق بود: "+error.message);return;}$("questionInput").value="";loadQuestions();sendClassEvent({type:"meeting_refresh",scope:"questions"});
 });
 $("sendClassFeedback")?.addEventListener("click",async()=>{
   if(!currentMeetingSessionId){meetingStatus("feedbackStatus","جلسه فعال نیست.");return;}
   const {error}=await supabase.from("ka_class_feedback").insert({session_id:currentMeetingSessionId,user_id:userId,rating:Number($("feedbackRating").value),comment:$("feedbackComment").value.trim()});
   if(error){meetingStatus("feedbackStatus","ثبت بازخورد ناموفق بود (شاید قبلاً ثبت کرده‌ای): "+error.message);return;}
-  meetingStatus("feedbackStatus","بازخوردت ثبت شد؛ ممنون!");
+  meetingStatus("feedbackStatus","بازخوردت ثبت شد؛ ممنون!");sendClassEvent({type:"meeting_refresh",scope:"feedback"});
 });
 $("createClassSchedule")?.addEventListener("click",async()=>{
   const title=$("scheduleTitle").value.trim(),at=$("scheduleAt").value;
@@ -1013,7 +1024,7 @@ $("createClassSchedule")?.addEventListener("click",async()=>{
   const scheduledAt=new Date(at);if(scheduledAt<=new Date()){meetingStatus("scheduleList","زمان جلسه باید در آینده باشد.");return;}
   const {error}=await supabase.from("ka_class_schedules").insert({title,description:$("scheduleDescription").value.trim(),scheduled_at:scheduledAt.toISOString(),created_by:userId});
   if(error){meetingStatus("scheduleList","ثبت زمان‌بندی ناموفق بود: "+error.message);return;}
-  $("scheduleTitle").value="";$("scheduleDescription").value="";loadSchedules();
+  $("scheduleTitle").value="";$("scheduleDescription").value="";loadSchedules();sendClassEvent({type:"meeting_refresh",scope:"schedule"});
 });
 $("exportAttendance")?.addEventListener("click",()=>{
   if(!isStaff()||!lastAttendanceRows.length){meetingStatus("attendanceSummary","گزارش حضور برای خروجی موجود نیست یا دسترسی کافی نداری.");return;}
@@ -1058,13 +1069,13 @@ async function loadQuizzes() {
       const label=document.createElement("span");label.textContent=(mine?.choice===index?"✓ ":"")+option+(isStaff()?" · "+(counts.get(index)||0)+" رأی":"");
       if(isStaff()&&correctIndex===index)label.textContent+=" · پاسخ درست";
       line.append(label);
-      if(!isStaff()&&!mine&&quiz.active){const btn=document.createElement("button");btn.textContent="انتخاب";btn.onclick=async()=>{const {error}=await supabase.from("ka_class_quiz_responses").insert({quiz_id:quiz.id,user_id:userId,choice:index});if(error){meetingStatus("quizList","ثبت پاسخ انجام نشد: "+error.message);return;}loadQuizzes();};line.append(btn);}
+      if(!isStaff()&&!mine&&quiz.active){const btn=document.createElement("button");btn.textContent="انتخاب";btn.onclick=async()=>{const {error}=await supabase.from("ka_class_quiz_responses").insert({quiz_id:quiz.id,user_id:userId,choice:index});if(error){meetingStatus("quizList","ثبت پاسخ انجام نشد: "+error.message);return;}loadQuizzes();sendClassEvent({type:"meeting_refresh",scope:"quiz"});};line.append(btn);}
       wrap.append(line);
     });
     if(isStaff()){
       const status=document.createElement("small");status.textContent="تعداد پاسخ‌ها: "+(responses.data||[]).length;wrap.append(status);
       const toggle=document.createElement("button");toggle.textContent=quiz.active?"بستن آزمون":"فعال کردن دوباره";
-      toggle.onclick=async()=>{const {error}=await supabase.from("ka_class_quizzes").update({active:!quiz.active}).eq("id",quiz.id);if(error){meetingStatus("quizList",error.message);return;}loadQuizzes();};wrap.append(toggle);
+      toggle.onclick=async()=>{const {error}=await supabase.from("ka_class_quizzes").update({active:!quiz.active}).eq("id",quiz.id);if(error){meetingStatus("quizList",error.message);return;}loadQuizzes();sendClassEvent({type:"meeting_refresh",scope:"quiz"});};wrap.append(toggle);
     }else if(mine){const status=document.createElement("small");status.textContent="پاسخ شما ثبت شده است.";wrap.append(status);}
     box.append(wrap);
   }
@@ -1079,7 +1090,7 @@ $("createClassQuiz")?.addEventListener("click",async()=>{
   if(error){meetingStatus("quizList","ساخت آزمون ناموفق بود: "+error.message);return;}
   const key=await supabase.from("ka_class_quiz_keys").insert({quiz_id:data.id,correct_index:correct,created_by:userId});
   if(key.error){await supabase.from("ka_class_quizzes").delete().eq("id",data.id);meetingStatus("quizList","ثبت پاسخ درست ناموفق بود.");return;}
-  $("quizQuestionInput").value="";$("quizOptionsInput").value="";loadQuizzes();
+  $("quizQuestionInput").value="";$("quizOptionsInput").value="";loadQuizzes();sendClassEvent({type:"meeting_refresh",scope:"quiz"});
 });
 
 
@@ -1117,7 +1128,7 @@ $("createBreakoutRoom")?.addEventListener("click",async()=>{
   const assignments=[...new Set([...members,userId])].map(memberId=>({room_id:data.id,user_id:memberId,assigned_by:userId}));
   const assigned=await supabase.from("ka_class_breakout_members").insert(assignments);
   if(assigned.error){await supabase.from("ka_class_breakout_rooms").delete().eq("id",data.id);meetingStatus("breakoutList","تخصیص اعضا ناموفق بود: "+assigned.error.message);return;}
-  $("breakoutTitle").value="";loadBreakoutRooms();
+  $("breakoutTitle").value="";loadBreakoutRooms();sendClassEvent({type:"meeting_refresh",scope:"breakouts"});
   meetingStatus("breakoutList","اتاق ساخته شد و "+members.length+" شرکت‌کننده به آن اختصاص یافتند.");
 });
 $("returnMainRoom")?.addEventListener("click",async()=>{
