@@ -20,10 +20,22 @@
 .tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#111;transform:scaleX(-1)}.tile .avatar{width:76px;height:76px;border-radius:50%;background:#46566d;display:grid;place-items:center;font-size:34px;color:white}.tile.local{outline:2px solid var(--blue);outline-offset:-2px}.tile .name{position:absolute;bottom:12px;right:13px;background:#202124c9;padding:8px 11px;border-radius:9px;font-size:12px}.tile .mic-state{position:absolute;bottom:12px;left:13px;background:#202124c9;border-radius:50%;width:32px;height:32px;display:grid;place-items:center;font-size:14px}
 .local-label{position:absolute;top:12px;right:12px;background:#202124b8;padding:6px 9px;border-radius:7px;font-size:10px}.tile video[hidden]{display:none}
 .toolbar{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;padding:17px 8px 8px}.tool{min-width:58px;height:54px;border:0;border-radius:18px;background:#e9edf3;color:#202124;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:inherit;cursor:pointer;padding:6px 13px}.tool .ico{font-size:20px}.tool span:last-child{font-size:10px}.tool:hover{filter:brightness(.96)}.tool.active{background:var(--blue-soft);color:var(--blue)}.tool.off{background:#fce8e6;color:var(--red)}.tool.end{background:var(--red);color:white;min-width:70px;border-radius:18px}.tool:disabled{opacity:.45;cursor:not-allowed}
-.side{background:#fff;border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;min-height:520px;overflow:hidden;max-height:calc(100vh - 110px)}
-.side-head{padding:19px 18px 12px;display:flex;justify-content:space-between;align-items:center}.side-head h2{font-size:16px;margin:0}.close-side{border:0;background:transparent;font-size:20px;color:var(--muted);cursor:pointer}
-.tabs{display:flex;padding:0 14px;border-bottom:1px solid var(--line);gap:12px}.tabs button{border:0;background:transparent;color:var(--muted);padding:12px 10px;font:inherit;font-size:12px;cursor:pointer;border-bottom:3px solid transparent}.tabs button.active{color:var(--blue);border-color:var(--blue);font-weight:700}
-.side-content{padding:15px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}.notice{font-size:11px;line-height:1.9;color:#7a5a00;background:#fff8e1;padding:11px 12px;border-radius:12px}.people{display:flex;align-items:center;gap:10px;padding:11px;background:#f6f8fc;border-radius:12px;font-size:12px}.person-avatar{width:34px;height:34px;border-radius:50%;background:#e8f0fe;color:var(--blue);display:grid;place-items:center;font-size:16px}.person-meta{flex:1}.person-meta small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.dot{width:8px;height:8px;background:#188038;border-radius:50%}
+.side{background:#fff;border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;min-height:520px;overflow:hidden;max-height:calc(100vh - 110px);box-shadow:0 8px 28px #2021240a}
+.side-head{padding:17px 18px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}.side-head h2{font-size:16px;margin:0}.close-side{border:0;background:transparent;font-size:20px;color:var(--muted);cursor:pointer}
+.tabs{display:none}
+.side-content{padding:13px 15px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.side-content.hidden{display:flex!important}
+#peoplePanel{flex:1.15;overflow:hidden;border-bottom:1px solid var(--line)}
+#chatPanel{flex:1;overflow:hidden}
+.pod-title{display:flex;align-items:center;justify-content:space-between;margin:0;font-size:13px;font-weight:700;color:#202124}
+.pod-count{min-width:25px;height:25px;padding:0 7px;border-radius:20px;background:#e8f0fe;color:#174ea6;display:grid;place-items:center;font-size:11px}
+#peopleList{overflow:auto;align-content:start;padding-left:2px}
+#peopleList .people{background:#f7f9fc;border:1px solid #edf0f5;transition:background .15s}
+#peopleList .people:hover{background:#edf3ff}
+#chatPanel .notice,#peoplePanel>.notice{font-size:10px;padding:8px 10px}
+#chatlog{min-height:90px}
+@media(max-width:900px){.side{max-height:560px}}
+@media(max-width:560px){.side{min-height:380px;max-height:560px}}.notice{font-size:11px;line-height:1.9;color:#7a5a00;background:#fff8e1;padding:11px 12px;border-radius:12px}.people{display:flex;align-items:center;gap:10px;padding:11px;background:#f6f8fc;border-radius:12px;font-size:12px}.person-avatar{width:34px;height:34px;border-radius:50%;background:#e8f0fe;color:var(--blue);display:grid;place-items:center;font-size:16px}.person-meta{flex:1}.person-meta small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.dot{width:8px;height:8px;background:#188038;border-radius:50%}
 .chatlog{flex:1;min-height:130px;overflow:auto;color:var(--muted);font-size:12px;line-height:1.9}.chat-empty{text-align:center;color:#80868b;padding:35px 8px;font-size:12px}.chatform{display:flex;gap:7px}.chatform input{min-width:0;flex:1;background:#f1f3f4;border:1px solid transparent;border-radius:22px;padding:12px 14px;color:var(--ink);font:inherit;font-size:12px}.chatform input:focus{outline:2px solid var(--blue);background:#fff}.chatform button{background:var(--blue);color:white;border:0;border-radius:22px;padding:0 15px;font:inherit;font-size:12px;cursor:pointer}
 .hidden{display:none!important}footer{text-align:center;color:#80868b;font-size:10px;padding:8px}
 @media(max-width:900px){.layout{grid-template-columns:1fr;padding:12px}.side{min-height:320px;max-height:480px}.video-grid{min-height:400px}}
@@ -52,18 +64,21 @@
  <footer>آکادمی نایت · محیط کلاس آنلاین</footer>
 </section>
 <aside class="side" id="sidePanel">
- <div class="side-head"><h2 id="sideTitle">گفت‌وگوی کلاسی</h2><button class="close-side" id="closeSide" title="بستن پنل">×</button></div>
+ <div class="side-head"><h2 id="sideTitle">پنل کلاس</h2><button class="close-side" id="closeSide" title="بستن پنل">×</button></div>
  <div class="tabs"><button class="active" id="chatTab" type="button">پیام‌ها</button><button id="peopleTab" type="button">شرکت‌کنندگان (۰)</button></div>
+ <div class="side-content" id="peoplePanel">
+  <h3 class="pod-title">دانش‌آموزان و حاضران <span class="pod-count" id="participantCount">۰</span></h3>
+  <div class="notice">نام افراد حاضر در کلاس به‌صورت زنده نمایش داده می‌شود.</div>
+  <button id="muteAllBtn" type="button" class="tool off hidden" style="width:100%;height:auto;min-height:42px;flex-direction:row">🔇 بستن میکروفون همهٔ دانش‌آموزان</button>
+  <div id="peopleList" style="display:grid;gap:8px;overflow:auto;min-height:70px"><div class="notice">هنوز کسی وارد کلاس نشده است.</div></div>
+ </div>
  <div class="side-content" id="chatPanel">
-  <div class="notice">ارتباط زنده بین حساب‌های تأییدشده فعال شده است. این نسخه برای گروه کوچک آزمایشی است؛ مهمان‌ها فعلاً فقط پیش‌نمایش محلی دارند.</div>
+  <h3 class="pod-title">گفت‌وگوی کلاسی</h3>
+  <div class="notice">پیام‌ها فقط برای اعضای همین کلاس هستند.</div>
   <div class="chatlog" id="chatlog"><div class="chat-empty">هنوز پیامی فرستاده نشده است.<br>اولین پیام را بنویس!</div></div>
   <form class="chatform" id="chatForm"><input id="chatInput" maxlength="300" placeholder="ارسال پیام..." autocomplete="off"><button type="submit">ارسال</button></form>
  </div>
- <div class="side-content hidden" id="peoplePanel">
-  <div class="notice">فهرست افراد حاضر با اتصال زنده به‌روزرسانی می‌شود.</div>
-  <button id="muteAllBtn" type="button" class="tool off hidden" style="width:100%;height:auto;min-height:42px;flex-direction:row">🔇 بستن میکروفون همهٔ دانش‌آموزان</button>
-  <div id="peopleList" style="display:grid;gap:8px"><div class="notice">هنوز کسی وارد کلاس نشده است.</div></div>
- </div>
+
 </aside>
 </div>
 <script>
