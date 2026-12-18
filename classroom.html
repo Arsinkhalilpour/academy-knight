@@ -136,9 +136,10 @@
  .tool{min-width:52px;padding:6px 9px}
 }
 
-/* Keep the whiteboard genuinely white on light/dark browser themes. */
-#stageContent{background:#fff!important}
-#boardCanvas{display:block;background:#fff!important;background-color:#fff!important;color-scheme:light;filter:none;opacity:1;visibility:visible;mix-blend-mode:normal;isolation:isolate}
+/* Whiteboard must remain opaque and white even with dark browser themes. */
+.stage-content,#stageContent{background:#fff!important}
+#boardCanvas.board-canvas{display:block;background:#fff!important;background-color:#fff!important;color-scheme:only light;filter:none;opacity:1;visibility:visible;mix-blend-mode:normal;isolation:isolate}
+#presentationVideo.presentation-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#111;z-index:3}
 
 /* Classic pod-based virtual classroom layout */
 .meeting-menubar{grid-column:1/-1;direction:ltr;display:flex;align-items:center;gap:3px;min-height:44px;padding:4px 10px;background:linear-gradient(#333,#202020);border:1px solid #111;border-radius:7px 7px 0 0;color:#f5f5f5;box-shadow:0 2px 6px #0002;position:relative;z-index:20}
@@ -156,9 +157,9 @@
 .workspace{padding-top:12px}
 .lesson-stage{border-radius:3px;border:1px solid #8a8a8a;background:#aaa;box-shadow:none}
 .stage-tools{background:#ececec;border-bottom:1px solid #999;border-radius:0;padding:7px}
-.stage-content{background:#aaa}
-#stageContent{background:#aaa!important}
-#boardCanvas{background-color:#aaa!important}
+.stage-content{background:#fff!important}
+#stageContent{background:#fff!important}
+#boardCanvas{background-color:#fff!important}
 .side{border-radius:3px;border:1px solid #aaa;box-shadow:none;background:#e8e8e8}
 .side-head{background:#dedede;border-bottom:1px solid #aaa}
 .side .camera-strip{background:#aaa;border-bottom:2px solid #555;padding:8px;grid-template-columns:1fr;max-height:210px}
