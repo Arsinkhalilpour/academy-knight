@@ -503,17 +503,29 @@ function updateCameraUi() {
 async function getIdentity(requestedRole = null) {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error || !session) throw new Error("برای ورود به کلاس ابتدا از حساب آکادمی وارد شو.");
-  const { data: profile, error: profileError } = await supabase.from("ka_profiles")
-    .select("role,approved").eq("id", session.user.id).single();
-  if (profileError || !profile || profile.approved !== true) throw new Error("حساب شما هنوز تأیید نشده است.");
-  const { data: chatProfile } = await supabase.from("ka_chat_profiles")
-    .select("display_name").eq("user_id", session.user.id).maybeSingle();
+  const cached = window.knightClassIdentity;
   userId = session.user.id;
-  userName = chatProfile?.display_name || session.user.email?.split("@")[0] || "عضو آکادمی";
+  if (cached?.id === userId) {
+    userName = cached.name || "عضو آکادمی";
+    streamRole = cached.role || "student";
+    micAllowed = streamRole !== "student" || (activeRoomName === ROOM_NAME && cached.micAllowed === true);
+    if (streamRole === "student" && activeRoomName !== ROOM_NAME) {
+      const { data: grant } = await supabase.from("ka_class_mic_permissions")
+        .select("allowed").eq("user_id", userId).eq("room_code", activeRoomName).maybeSingle();
+      micAllowed = grant?.allowed === true;
+    }
+    return session;
+  }
+  const { data: profile, error: profileError } = await supabase.from("ka_profiles")
+    .select("role,approved").eq("id", userId).single();
+  if (profileError || !profile || profile.approved !== true) throw new Error("حساب شما هنوز تأیید نشده است.");
+  const [chatResult, grantResult] = await Promise.all([
+    supabase.from("ka_chat_profiles").select("display_name").eq("user_id", userId).maybeSingle(),
+    supabase.from("ka_class_mic_permissions").select("allowed").eq("user_id", userId).eq("room_code", activeRoomName).maybeSingle()
+  ]);
+  userName = chatResult.data?.display_name || session.user.email?.split("@")[0] || "عضو آکادمی";
   streamRole = profile.role === "creator" && requestedRole === "student" ? "student" : profile.role;
-  const { data: grant } = await supabase.from("ka_class_mic_permissions")
-    .select("allowed").eq("user_id", userId).eq("room_code", ROOM_NAME).maybeSingle();
-  micAllowed = streamRole !== "student" || grant?.allowed === true;
+  micAllowed = streamRole !== "student" || grantResult.data?.allowed === true;
   return session;
 }
 
@@ -521,18 +533,26 @@ async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
   if (requestedRole !== null) currentRoleMode = requestedRole;
   activeRoomName = requestedRoom;
   if (joinBtn) joinBtn.disabled = true;
-  setStatus("در حال دریافت مجوز امن ورود به کلاس...");
+  setStatus("در حال بررسی حساب و مجوز ورود...");
   try {
     const session = await getIdentity(requestedRole);
-    const response = await fetch(TOKEN_URL, {
+    setStatus("در حال دریافت مجوز امن ورود...");
+    const tokenController = new AbortController();
+    const tokenTimeout = setTimeout(() => tokenController.abort(), 30000);
+    let response;
+    try { response = await fetch(TOKEN_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": "Bearer " + session.access_token,
         "apikey": SUPABASE_KEY
       },
-      body: JSON.stringify({ room_name: requestedRoom })
-    });
+      body: JSON.stringify({ room_name: requestedRoom }),
+      signal: tokenController.signal
+    }); } catch (fetchError) {
+      if (fetchError.name === "AbortError") throw new Error("سرور مجوز ورود در ۳۰ ثانیه پاسخ نداد؛ دوباره تلاش کن.");
+      throw fetchError;
+    } finally { clearTimeout(tokenTimeout); }
     const credentials = await response.json();
     if (!response.ok) throw new Error(credentials.error || "ساخت مجوز ورود ناموفق بود.");
     room = new Room({
@@ -592,7 +612,10 @@ async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
         await handleClassEvent(message, participant);
       } catch (_) {}
     });
+    setStatus("در حال اتصال به اتاق کلاس...");
+    setConnection("● در حال اتصال...");
     await room.connect(credentials.server_url, credentials.participant_token);
+    setStatus("اتصال برقرار شد؛ در حال فعال‌سازی دوربین و میکروفون...");
     room.on(RoomEvent.DataReceived, (payload, participant) => {
       try {
         const message = JSON.parse(decoder.decode(payload));
@@ -601,7 +624,6 @@ async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
         }
       } catch (_) {}
     });
-    try { await initializeMeetingTools(); } catch (meetingError) { console.warn("Meeting tools setup:", meetingError); setStageStatus("اتصال کلاس برقرار است؛ همگام‌سازی ابزارهای مدیریتی انجام نشد."); }
     makeTile(room.localParticipant.identity, userName, true);
     if (room.localParticipant.getTrackPublication(Track.Source.Camera)?.track) {
       attachTrack(room.localParticipant.getTrackPublication(Track.Source.Camera).track, room.localParticipant, true);
@@ -627,6 +649,10 @@ async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
     setStatus("به کلاس زنده متصل شدی. منتظر بقیه شرکت‌کنندگان باش.");
     refreshPeople();
     subscribeMicPermission();
+    initializeMeetingTools().catch(meetingError => {
+      console.warn("Meeting tools setup:", meetingError);
+      setStageStatus("کلاس آماده است؛ بارگذاری ابزارهای جانبی با مشکل روبه‌رو شد.");
+    });
   } catch (error) {
     console.error(error);
     setStatus(error.message || "اتصال به کلاس ناموفق بود.");
