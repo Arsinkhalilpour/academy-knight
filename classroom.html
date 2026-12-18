@@ -136,6 +136,8 @@
  .tool{min-width:52px;padding:6px 9px}
 }
 
+/* Respect hidden on stage layers even when their classes set display. */
+[hidden],#shareSplash[hidden],#presentationVideo[hidden],#boardCanvas[hidden],#sharedPresentation[hidden],#stagePlaceholder[hidden]{display:none!important}
 /* Whiteboard must remain opaque and white even with dark browser themes. */
 .stage-content,#stageContent{background:#fff!important}
 #boardCanvas.board-canvas{display:block;background:#fff!important;background-color:#fff!important;color-scheme:only light;filter:none;opacity:1;visibility:visible;mix-blend-mode:normal;isolation:isolate}
