@@ -24,7 +24,7 @@
 .side-head{padding:17px 18px 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}.side-head h2{font-size:16px;margin:0}.close-side{border:0;background:transparent;font-size:20px;color:var(--muted);cursor:pointer}
 .tabs{display:none}
 .side-content{padding:13px 15px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
-.side-content.hidden{display:flex!important}
+.side-content.hidden{display:none!important}
 #peoplePanel{flex:1.15;overflow:hidden;border-bottom:1px solid var(--line)}
 #chatPanel{flex:1;overflow:hidden}
 .pod-title{display:flex;align-items:center;justify-content:space-between;margin:0;font-size:13px;font-weight:700;color:#202124}
@@ -351,10 +351,18 @@ document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefau
  const side=document.getElementById('sidePanel');
  const stage=document.querySelector('.lesson-stage');
  const menuButtons=[...document.querySelectorAll('.meeting-menu-btn')];
+ const panelIds=['peoplePanel','chatPanel','meetingTools'];
+ window.showSideSection=showSideSection;
+ function showSideSection(id,title){
+  side?.classList.remove('hidden');
+  panelIds.forEach(panelId=>document.getElementById(panelId)?.classList.toggle('hidden',panelId!==id));
+  const heading=document.getElementById('sideTitle');
+  if(heading)heading.textContent=title;
+ }
  const options={
-  menuMeeting:[['امکانات و ابزارهای جلسه',()=>{meetingTools.classList.toggle('hidden');} ],['خروج از کلاس',()=>document.getElementById('leaveBtn')?.click()]],
+  menuMeeting:[['امکانات و ابزارهای جلسه',()=>showSideSection('meetingTools','امکانات جلسه')],['شرکت‌کنندگان',()=>showSideSection('peoplePanel','شرکت‌کنندگان')],['گفت‌وگوی کلاسی',()=>showSideSection('chatPanel','گفت‌وگو')],['خروج از کلاس',()=>document.getElementById('leaveBtn')?.click()]],
   menuLayouts:[['نمای کلاس استاندارد',()=>{stage?.classList.remove('focus-layout');side?.classList.remove('compact-pods');}],['تمرکز روی تخته',()=>{stage?.classList.add('focus-layout');side?.classList.add('compact-pods');}]],
-  menuPods:[['نمایش / پنهان کردن پنل کناری',()=>side?.classList.toggle('hidden')],['شرکت‌کنندگان',()=>{side?.classList.remove('hidden');document.getElementById('peoplePanel')?.scrollIntoView({block:'nearest'});} ],['گفت‌وگو',()=>{side?.classList.remove('hidden');document.getElementById('chatPanel')?.scrollIntoView({block:'nearest'});}]],
+  menuPods:[['شرکت‌کنندگان',()=>showSideSection('peoplePanel','شرکت‌کنندگان')],['گفت‌وگو',()=>showSideSection('chatPanel','گفت‌وگو')],['امکانات جلسه',()=>showSideSection('meetingTools','امکانات جلسه')],['بستن پنل کناری',()=>side?.classList.add('hidden')]],
   menuAudio:[['روشن / خاموش کردن میکروفون',()=>document.getElementById('micBtn')?.click()],['روشن / خاموش کردن دوربین',()=>document.getElementById('camBtn')?.click()]]
  };
  function close(){pop.classList.add('hidden');menuButtons.forEach(b=>b.classList.remove('active'));}
@@ -377,6 +385,12 @@ document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefau
  if(!dock||!cameras||!people||!chat||!tools)return;
  dock.insertBefore(cameras,people);
  dock.append(tools);
+ // Keep the camera pod visible and show only one selected side section.
+ people.classList.remove('hidden');
+ chat.classList.add('hidden');
+ tools.classList.add('hidden');
+ const heading=document.getElementById('sideTitle');
+ if(heading)heading.textContent='شرکت‌کنندگان';
 })();
 </script>
 <script type="module" src="./classroom-livekit.js"></script>
