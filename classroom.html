@@ -180,6 +180,9 @@
 .share-splash-button{border:1px solid #333;border-radius:3px;background:#303030;color:#fff;padding:10px 20px;font:12px Tahoma;cursor:pointer;box-shadow:0 2px 5px #0003}
 .share-splash-button:hover{background:#444}
 
+
+/* Final visibility override: hidden stage layers must never cover the board. */
+#boardCanvas[hidden],#presentationVideo[hidden],#shareSplash[hidden],#sharedPresentation[hidden],#stagePlaceholder[hidden]{display:none!important}
 </style>
 </head>
 <body>
