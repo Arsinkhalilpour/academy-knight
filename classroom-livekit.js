@@ -23,6 +23,8 @@ const chatForm = getControl("chatForm");
 
 let room = null;
 let guestStream = null;
+let liveKitConnectedOnce = false;
+let intentionalRoomDisconnect = false;
 if (shareBtn) shareBtn.disabled = true;
 let streamRole = "student";
 let userId = null;
@@ -539,6 +541,13 @@ async function getIdentity(requestedRole = null) {
 }
 
 async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
+  if (room) {
+    intentionalRoomDisconnect = true;
+    await room.disconnect().catch(() => {});
+    room = null;
+  }
+  intentionalRoomDisconnect = false;
+  liveKitConnectedOnce = false;
   if (requestedRole !== null) currentRoleMode = requestedRole;
   activeRoomName = requestedRoom;
   if (joinBtn) joinBtn.disabled = true;
@@ -608,9 +617,24 @@ async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
       refreshPrivateRecipients();
       loadAttendance();
     });
+    room.on(RoomEvent.Reconnecting, () => {
+      setConnection("● در حال اتصال مجدد...");
+      setStatus("ارتباط ناپایدار شده؛ در حال تلاش برای اتصال دوباره به کلاس...");
+    });
+    room.on(RoomEvent.Reconnected, () => {
+      liveKitConnectedOnce = true;
+      setConnection("● متصل به LiveKit");
+      setStatus("ارتباط با LiveKit دوباره برقرار شد.");
+    });
     room.on(RoomEvent.Disconnected, () => {
+      if (intentionalRoomDisconnect) return;
+      if (!liveKitConnectedOnce) {
+        setConnection("● در حال برقراری ارتباط...");
+        setStatus("در حال تکمیل اتصال امن به کلاس...");
+        return;
+      }
       setConnection("● ارتباط قطع شد");
-      setStatus("ارتباط با کلاس قطع شد.");
+      setStatus("ارتباط با کلاس قطع شد؛ دوباره وارد کلاس شو.");
     });
     room.on(RoomEvent.DataReceived, async (payload, participant) => {
       try {
@@ -624,6 +648,7 @@ async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
     setStatus("در حال اتصال به اتاق کلاس...");
     setConnection("● در حال اتصال...");
     await room.connect(credentials.server_url, credentials.participant_token);
+    liveKitConnectedOnce = true;
     setStatus("اتصال برقرار شد؛ در حال فعال‌سازی دوربین و میکروفون...");
     room.on(RoomEvent.DataReceived, (payload, participant) => {
       try {
