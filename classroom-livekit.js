@@ -503,10 +503,38 @@ function makeTile(identity, name, local = false) {
   return tile;
 }
 
+function showCameraOnBoard(track, participant) {
+  const canvas = $("boardCanvas");
+  const stage = $("presentationVideo");
+  if (!canvas || !stage) return;
+  const attached = track.attach();
+  attached.id = "presentationVideo";
+  attached.className = "presentation-video";
+  attached.autoplay = true;
+  attached.playsInline = true;
+  attached.muted = true;
+  attached.hidden = false;
+  attached.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#111;z-index:4;";
+  if (stage !== attached) stage.replaceWith(attached);
+  canvas.hidden = true;
+  $("stagePlaceholder").hidden = true;
+  if ($("sharedPresentation")) $("sharedPresentation").hidden = true;
+  $("boardModeBtn")?.classList.remove("active");
+  setStageStatus("دوربین معلم در فضای اصلی کلاس نمایش داده می‌شود.");
+  setStatus("تصویر دوربین معلم روی تختهٔ کلاس نمایش داده شد.");
+  attached.play().catch(() => {});
+}
 function attachTrack(track, participant, isLocal = false) {
   if (track.source === Track.Source.ScreenShare) {
     showPresentationTrack(track, participant);
     return;
+  }
+  if (track.source === Track.Source.Camera) {
+    let participantRole = "";
+    try { participantRole = JSON.parse(participant.metadata || "{}").role || ""; } catch (_) {}
+    if ((isLocal && isStaff()) || ["teacher","admin","creator"].includes(participantRole)) {
+      showCameraOnBoard(track, participant);
+    }
   }
   const tile = makeTile(participant.identity, participant.name, isLocal);
   const el = track.attach();
