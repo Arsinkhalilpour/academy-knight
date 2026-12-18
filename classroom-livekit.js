@@ -113,6 +113,9 @@ function showBoard() {
   canvas.hidden = false;
   canvas.style.display = "block";
   canvas.style.visibility = "visible";
+  // The splash layer sits above the canvas; hide it whenever the board is selected.
+  const splash = $("shareSplash");
+  if (splash) splash.hidden = true;
   // Wait for the stage to finish layout, then size and paint the full canvas.
   requestAnimationFrame(() => {
     const rect = canvas.getBoundingClientRect();
@@ -146,8 +149,12 @@ function showPresentationTrack(track, participant) {
   attached.playsInline = true;
   attached.muted = true;
   attached.hidden = false;
-  attached.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#111;z-index:4;";
-  $("shareSplash").hidden = true;
+  attached.autoplay = true;
+  attached.playsInline = true;
+  attached.muted = true;
+  attached.style.cssText = "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#111;z-index:4;display:block;";
+  const splash = $("shareSplash");
+  if (splash) splash.hidden = true;
   if (old && old !== attached) old.replaceWith(attached);
   $("boardCanvas").hidden = true;
   $("stagePlaceholder").hidden = true;
@@ -628,7 +635,12 @@ async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
       if (track.source === Track.Source.ScreenShare) hidePresentation();
     });
     room.on(RoomEvent.LocalTrackPublished, (publication, participant) => {
-      if (publication.source === Track.Source.ScreenShare && publication.track) showPresentationTrack(publication.track, participant);
+      if (publication.source === Track.Source.ScreenShare && publication.track) {
+        screenEnabled = true;
+        showPresentationTrack(publication.track, participant);
+        shareBtn?.classList.add("active");
+        if (shareBtn) shareBtn.textContent = "⏹ توقف اشتراک";
+      }
     });
     room.on(RoomEvent.LocalTrackUnpublished, (publication) => {
       if (publication.source === Track.Source.ScreenShare) {
@@ -712,7 +724,9 @@ async function joinLiveKit(requestedRole = null, requestedRoom = ROOM_NAME) {
     updateChatState();
     leaveBtn.disabled = false;
     updateBoardPermission();
-    requestAnimationFrame(resizeBoard);
+    // Reveal and paint the board after the classroom stage becomes visible.
+    showBoard();
+    requestAnimationFrame(() => { resizeBoard(); redrawBoard(); });
     if (joinBtn) joinBtn.disabled = true;
     setConnection("● متصل به LiveKit");
     setStatus("به کلاس زنده متصل شدی. منتظر بقیه شرکت‌کنندگان باش.");
