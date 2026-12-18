@@ -169,6 +169,14 @@
 .side .meeting-tools{background:#eee}
 @media(max-width:760px){.meeting-menubar{grid-column:1;flex-wrap:wrap}.meeting-menu-brand{display:none}.layout{padding:0 8px 10px}.side .camera-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+
+.share-splash{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#aaa;color:#303030;text-align:center;padding:20px}
+.share-splash-icon{width:112px;height:76px;border:7px solid #555;border-radius:9px;display:grid;place-items:center;font-size:43px;color:#444;background:linear-gradient(135deg,#d9e3eb,#8ca0b0);box-shadow:0 5px 12px #0002}
+.share-splash-title{font-size:16px;font-weight:700}
+.share-splash-caption{font-size:11px;color:#444}
+.share-splash-button{border:1px solid #333;border-radius:3px;background:#303030;color:#fff;padding:10px 20px;font:12px Tahoma;cursor:pointer;box-shadow:0 2px 5px #0003}
+.share-splash-button:hover{background:#444}
+
 </style>
 </head>
 <body>
@@ -217,6 +225,13 @@
    <span class="student-draw-note" id="boardPermissionText">تختهٔ کلاس</span>
   </div>
   <div class="stage-content" id="stageContent">
+   <div class="share-splash" id="shareSplash">
+    <div class="share-splash-icon">▣</div>
+    <div class="share-splash-title">فضای اشتراک‌گذاری کلاس</div>
+    <div class="share-splash-caption">برای نمایش صفحه یا ارائه، از دکمهٔ زیر استفاده کن.</div>
+    <button class="share-splash-button teacher-only hidden" id="shareSplashBtn" type="button">🖥️ اشتراک‌گذاری صفحه</button>
+    <div class="share-splash-caption student-only-note">منتظر اشتراک‌گذاری صفحه از طرف معلم بمان.</div>
+   </div>
    <canvas id="boardCanvas" class="board-canvas" aria-label="تخته سفید کلاس"></canvas>
    <video id="presentationVideo" class="presentation-video" autoplay playsinline muted hidden></video>
    <div id="sharedPresentation" class="shared-presentation" hidden></div>
@@ -312,6 +327,22 @@ peopleTab.addEventListener('click',()=>{peopleTab.classList.add('active');chatTa
 document.getElementById('closeSide').addEventListener('click',()=>document.getElementById('sidePanel').classList.add('hidden'));document.getElementById('showSidePanel').addEventListener('click',()=>document.getElementById('sidePanel').classList.remove('hidden'));
 document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('chatInput'),value=input.value.trim();if(!value)return;const log=document.getElementById('chatlog');const empty=log.querySelector('.chat-empty');if(empty)empty.remove();appendChat('شما',value);if(currentUserId)sendSignal(null,'chat',{name:currentName,body:value});input.value='';});
 
+
+
+/* Center-stage sharing prompt, matching the classic classroom reference. */
+(() => {
+ const splash=document.getElementById('shareSplash');
+ const share=document.getElementById('shareBtn');
+ const splashButton=document.getElementById('shareSplashBtn');
+ const board=document.getElementById('boardModeBtn');
+ if(!splash)return;
+ splashButton?.addEventListener('click',()=>{
+  if(share?.disabled){document.getElementById('stageStatus').textContent='برای اشتراک‌گذاری، ابتدا اتصال کلاس را کامل کن.';return;}
+  share?.click();
+ });
+ share?.addEventListener('click',()=>{splash.hidden=true;});
+ board?.addEventListener('click',()=>{splash.hidden=true;});
+})();
 
 /* Top meeting menu actions */
 (() => {
