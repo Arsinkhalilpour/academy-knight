@@ -66,11 +66,17 @@ function resizeBoard() {
   const rect = boardCanvas.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
   const ratio = Math.min(window.devicePixelRatio || 1, 2);
-  boardCanvas.width = Math.round(rect.width * ratio);
-  boardCanvas.height = Math.round(rect.height * ratio);
-  boardCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const pixelWidth = Math.max(1, Math.round(rect.width * ratio));
+  const pixelHeight = Math.max(1, Math.round(rect.height * ratio));
+  if (boardCanvas.width !== pixelWidth) boardCanvas.width = pixelWidth;
+  if (boardCanvas.height !== pixelHeight) boardCanvas.height = pixelHeight;
+  // Paint the entire backing bitmap in device pixels before applying the
+  // CSS-pixel drawing transform. This prevents an opaque canvas resetting
+  // to its default black after a resize or first display.
+  boardCtx.setTransform(1, 0, 0, 1, 0, 0);
   boardCtx.fillStyle = "#ffffff";
-  boardCtx.fillRect(0, 0, rect.width, rect.height);
+  boardCtx.fillRect(0, 0, pixelWidth, pixelHeight);
+  boardCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
   redrawBoard();
 }
 function drawBoardStroke(stroke) {
@@ -93,6 +99,9 @@ function redrawBoard() {
 }
 function showBoard() {
   $("boardCanvas").hidden = false;
+  // Repaint after becoming visible so the canvas never exposes a black
+  // uninitialized backing store when it was hidden during initial layout.
+  requestAnimationFrame(() => { resizeBoard(); redrawBoard(); });
   $("presentationVideo").hidden = true;
   $("stagePlaceholder").hidden = true;
   if ($("sharedPresentation")) $("sharedPresentation").hidden = true;
