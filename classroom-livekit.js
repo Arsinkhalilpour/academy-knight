@@ -54,7 +54,7 @@ let lastBoardSend = 0;
 let pendingBoardStrokes = [];
 const staffIdentityCache = new Map();
 const boardCanvas = $("boardCanvas");
-const boardCtx = boardCanvas?.getContext("2d", { alpha: false });
+const boardCtx = boardCanvas?.getContext("2d", { alpha: true });
 const stageStatus = $("stageStatus");
 
 function setStageStatus(text) { if (stageStatus) stageStatus.textContent = text; }
@@ -108,10 +108,27 @@ function redrawBoard() {
   for (const stroke of boardStrokes) drawBoardStroke(stroke);
 }
 function showBoard() {
-  $("boardCanvas").hidden = false;
-  // Repaint after becoming visible so the canvas never exposes a black
-  // uninitialized backing store when it was hidden during initial layout.
-  requestAnimationFrame(() => { resizeBoard(); redrawBoard(); });
+  const canvas = $("boardCanvas");
+  if (!canvas) return;
+  canvas.hidden = false;
+  canvas.style.display = "block";
+  canvas.style.visibility = "visible";
+  // Wait for the stage to finish layout, then size and paint the full canvas.
+  requestAnimationFrame(() => {
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width && rect.height) {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(1, Math.round(rect.width * ratio));
+      const height = Math.max(1, Math.round(rect.height * ratio));
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      boardCtx.setTransform(1, 0, 0, 1, 0, 0);
+      boardCtx.fillStyle = "#ffffff";
+      boardCtx.fillRect(0, 0, canvas.width, canvas.height);
+      boardCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      redrawBoard();
+    }
+  });
   $("presentationVideo").hidden = true;
   $("stagePlaceholder").hidden = true;
   if ($("sharedPresentation")) $("sharedPresentation").hidden = true;
@@ -133,7 +150,8 @@ function showPresentationTrack(track, participant) {
   $("stagePlaceholder").hidden = true;
   if ($("sharedPresentation")) $("sharedPresentation").hidden = true;
   $("boardModeBtn")?.classList.remove("active");
-  setStageStatus("اشتراک صفحه: " + (participant?.name || "معلم"));
+  setStageStatus("اشتراک صفحهٔ " + (participant?.name || "معلم") + " در حال نمایش است.");
+  setStatus("معلم صفحه‌اش را برای کلاس به اشتراک گذاشت.");
   attached.play().catch(() => {});
 }
 function hidePresentation() {
@@ -187,6 +205,7 @@ function showSharedMedia(file, broadcast = false) {
   box.append(media);
   setStageStatus("محتوای ارائه‌شده: " + (file.name || "فایل"));
   if (broadcast && room && isStaff()) sendClassEvent({type:"file_present",file});
+  if (!isStaff()) setStatus("معلم فایل «" + (file.name || "جدید") + "» را برای نمایش کلاس فرستاد.");
 }
 function addSharedFile(file) {
   const box = $("sharedFiles");
@@ -309,6 +328,10 @@ async function handleClassEvent(message, participant) {
     renderPoll();
   } else if (message.type === "file_share" && message.file) {
     addSharedFile(message.file);
+    if (!isStaff()) {
+      setStatus("📎 معلم فایل «" + (message.file.name || "جدید") + "» را برای کلاس فرستاد؛ آن را در بخش فایل‌های کلاس باز کن.");
+      setStageStatus("فایل جدید از طرف معلم: " + (message.file.name || "فایل"));
+    }
   } else if (message.type === "file_present" && message.file) {
     showSharedMedia(message.file, false);
   } else if (message.type === "meeting_refresh") {
