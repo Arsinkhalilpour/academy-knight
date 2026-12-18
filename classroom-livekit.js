@@ -95,8 +95,16 @@ function drawBoardStroke(stroke) {
 }
 function redrawBoard() {
   if (!boardCtx || !boardCanvas) return;
+  const rect = boardCanvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  // Clear the complete backing bitmap in physical pixels. Clearing only
+  // clientWidth/clientHeight while a DPR transform is active leaves the
+  // remaining pixels untouched, which can look like a black canvas.
+  boardCtx.setTransform(1, 0, 0, 1, 0, 0);
   boardCtx.fillStyle = "#ffffff";
-  boardCtx.fillRect(0, 0, boardCanvas.clientWidth, boardCanvas.clientHeight);
+  boardCtx.fillRect(0, 0, boardCanvas.width, boardCanvas.height);
+  boardCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
   for (const stroke of boardStrokes) drawBoardStroke(stroke);
 }
 function showBoard() {
