@@ -181,6 +181,10 @@
 .share-splash-button:hover{background:#444}
 
 
+/* Stage rendering: whiteboard is the default visible layer; presentation layers only show when active. */
+#stageContent{background:#fff!important}
+#boardCanvas{background:#fff!important;display:block}
+#shareSplash[hidden],#boardCanvas[hidden],#presentationVideo[hidden],#sharedPresentation[hidden],#stagePlaceholder[hidden]{display:none!important}
 /* Final visibility override: hidden stage layers must never cover the board. */
 #boardCanvas[hidden],#presentationVideo[hidden],#shareSplash[hidden],#sharedPresentation[hidden],#stagePlaceholder[hidden]{display:none!important}
 </style>
@@ -399,6 +403,6 @@ document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefau
  if(heading)heading.textContent='شرکت‌کنندگان';
 })();
 </script>
-<script type="module" src="./classroom-livekit.js"></script>
+<script type="module" src="./classroom-livekit.js?v=20261218-boardfix2"></script>
 </body>
 </html>
