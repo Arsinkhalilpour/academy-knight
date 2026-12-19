@@ -10,7 +10,7 @@
 </head>
 <body><div class="shell"><aside class="side"><div class="logo"><div class="mark">♞</div><div><b>آکادمی شوالیه</b><small>CREATOR CONTROL</small></div></div><div class="cap">مدیریت مرکزی</div><nav class="menu">
 <button class="active" data-target="overview">⌂　نمای کلی</button><button data-target="students">♙　دانش‌آموزان</button><button data-target="teachers">♟　معلمان</button><button data-target="managers">♛　مدیران</button><button data-target="activity">📊　گزارش فعالیت دانش‌آموزان</button><button data-target="content">▤　درس‌ها و محتوا</button><button data-target="rewards">✦　کارت‌ها و تقدیرها</button><button data-target="settings">⚙　تنظیمات</button></nav><div class="side-note">دسترسی Creator مخصوص مالک اصلی آکادمی است. نقش Creator از پنل عمومی قابل واگذاری نیست.</div></aside>
-<main><header class="top"><div><div class="kicker">مرکز فرماندهی شوالیه‌ها</div><h1 id="heading">داشبورد Creator</h1></div><div class="user">♛　مالک آکادمی</div></header>
+<main><header class="top"><div><div class="kicker">مرکز فرماندهی شوالیه‌ها</div><h1 id="heading">داشبورد Creator</h1></div><div class="user">♛　مالک آکادمی　<button id="creatorLogout" class="btn" type="button" style="margin-right:8px;background:#3a2025;border-color:#75404a;color:#ffd7dc">خروج</button></div></header>
 <div class="banner"><h2>کنترل کامل آکادمی در یک نگاه</h2><p>از این پنل می‌توانیم کاربران، محتوای آموزشی و سیستم پاداش را مدیریت کنیم. عملیات مدیریتی این پنل به Supabase متصل است و دسترسی‌ها در پایگاه داده کنترل می‌شوند.</p></div>
 <div class="notice">اتصال درخواست‌های ثبت‌نام فعال است؛ تأیید و رد درخواست‌ها از طریق توابع امن Supabase انجام می‌شود.</div>
 <div class="box" style="margin:0 0 20px">
@@ -321,6 +321,18 @@ window.loadRewardsOverview=loadRewardsOverview;
   try {
     const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
     window.kaSupabase=client;
+    document.getElementById("creatorLogout")?.addEventListener("click",async()=>{
+      const button=document.getElementById("creatorLogout");
+      button.disabled=true;button.textContent="در حال خروج...";
+      try{
+        const {error}=await client.auth.signOut();
+        if(error)throw error;
+        location.replace("./index.html");
+      }catch(e){
+        button.disabled=false;button.textContent="خروج";
+        alert("خروج انجام نشد: "+(e?.message||"خطای نامشخص"));
+      }
+    });
     const {data:{session},error:sessionError}=await client.auth.getSession();
     if(sessionError || !session){
       document.body.classList.add("auth-ready");
