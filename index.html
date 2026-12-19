@@ -7,26 +7,54 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#080c15;--panel:#111b2b;--line:#2b3b53;--gold:#e8bd5b;--text:#f4f6fb;--muted:#9eacc0}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% -10%,#233653 0,transparent 48%),var(--bg);color:var(--text);font-family:Vazirmatn,Tahoma,sans-serif}
-.card{width:min(100%,460px);padding:30px;background:linear-gradient(145deg,#152238,#0e1725);border:1px solid var(--line);border-radius:22px;box-shadow:0 24px 80px #0008}
-.brand{text-align:center;margin-bottom:22px}.mark{width:58px;height:58px;margin:0 auto 12px;display:grid;place-items:center;border:1px solid #92763e;border-radius:17px;color:var(--gold);font-size:30px;background:#1d2b40}
-h1{font-size:23px;margin:0}.sub{font-size:11px;color:var(--gold);letter-spacing:2px;margin-top:5px}.intro{text-align:center;color:#bac6d7;font-size:12px;line-height:2;margin:0 0 20px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;background:#0a1220;border:1px solid var(--line);border-radius:12px;margin-bottom:20px}
-.tab{margin:0;padding:10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer}.tab.active{background:#26364d;color:var(--gold);font-weight:800}
-label{display:block;font-size:11px;color:#c5cede;margin:13px 0 6px}input{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0a1220;color:var(--text);font:inherit;font-size:12px;outline:none}input:focus{border-color:var(--gold)}
-.submit{width:100%;margin-top:20px;padding:13px;border:0;border-radius:10px;background:var(--gold);color:#17130a;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
-.form{display:none}.form.active{display:block}.note{margin-top:17px;padding:12px;border:1px solid #66552e;background:#2b2519;color:#f1d99d;border-radius:10px;font-size:10px;line-height:2}
-.status{display:none;margin-top:13px;padding:10px;border-radius:9px;background:#1d332b;color:#a9e4c8;font-size:11px;line-height:2}
-footer{text-align:center;color:#718097;font-size:10px;margin-top:20px}
-.session-panel{display:block;text-align:center}.session-panel p{color:#bac6d7;font-size:12px;line-height:2}.session-panel .submit{margin-top:14px}
-@media(max-width:480px){.card{padding:23px 18px}}
+:root{--ink:#17243a;--muted:#64748b;--blue:#2457d6;--pale:#f3f6fc;--line:#e4e9f2}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:#fff;color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif}
+.card{width:100%;max-width:1180px;margin:0 auto;padding:28px 34px 34px;background:#fff}
+.brand{display:flex;align-items:center;gap:14px;margin:0 0 34px;text-align:right}
+.mark{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border-radius:16px;background:#edf2ff;color:var(--blue);font-size:30px}
+h1{font-size:22px;margin:0;color:#14213a}.sub{font-size:12px;color:var(--blue);font-weight:700;margin-top:3px;letter-spacing:0}
+.intro{max-width:850px;margin:0 auto 18px;text-align:center;color:#42516a;font-size:16px;line-height:2.2}
+.hero{padding:62px 28px 54px;text-align:center;background:linear-gradient(180deg,#f5f8ff 0%,#fff 100%);border:1px solid #e8eefb;border-radius:28px}
+.eyebrow{display:inline-block;padding:7px 15px;border-radius:30px;background:#e8efff;color:#2457d6;font-size:12px;font-weight:700}
+.hero h2{max-width:780px;margin:20px auto 12px;font-size:clamp(30px,5vw,48px);line-height:1.55;color:#14213a}
+.hero p{max-width:720px;margin:0 auto;color:#58677f;font-size:15px;line-height:2.2}
+.session-panel{display:block;text-align:center;margin:26px auto 0;max-width:340px}
+.session-panel p{color:#64748b;font-size:13px;line-height:2}
+.submit{display:inline-block;min-width:210px;margin-top:14px;padding:14px 24px;border:0;border-radius:12px;background:var(--blue);color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 20px #2457d626;transition:transform .2s,background .2s}
+.submit:hover{background:#1947bb;transform:translateY(-1px)}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:38px 0}
+.feature{padding:24px;border:1px solid var(--line);border-radius:18px;background:#fff}
+.feature .symbol{font-size:25px;margin-bottom:12px}.feature h3{margin:0 0 8px;font-size:16px;color:#1b2b48}.feature p{margin:0;color:#66758b;font-size:13px;line-height:2}
+.about{padding:30px 34px;margin:28px 0;background:#f7f9fd;border-radius:20px}
+.about h3{margin:0 0 10px;font-size:20px}.about p{margin:0;color:#596980;font-size:14px;line-height:2.2}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:5px;background:#f2f5fb;border:1px solid var(--line);border-radius:12px;margin:28px auto 20px;max-width:440px}
+.tab{padding:11px;border:0;border-radius:8px;background:transparent;color:#64748b;font:inherit;font-size:13px;cursor:pointer}.tab.active{background:#fff;color:var(--blue);font-weight:800;box-shadow:0 2px 8px #17243a12}
+.form{display:none;max-width:440px;margin:0 auto;padding:25px;border:1px solid var(--line);border-radius:18px;background:#fff}.form.active{display:block}
+label{display:block;font-size:12px;color:#42516a;margin:13px 0 6px}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid #dce3ee;background:#fff;color:#17243a;font:inherit;font-size:13px;outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2457d615}
+.note{max-width:440px;margin:17px auto;padding:13px 16px;border:1px solid #e6eaf2;background:#f8faff;color:#65738a;border-radius:12px;font-size:11px;line-height:2}
+.status{display:none;max-width:440px;margin:13px auto;padding:12px;border-radius:10px;background:#eaf7ef;color:#17633b;font-size:12px;line-height:2}
+footer{text-align:center;color:#8a96a8;font-size:11px;margin:36px 0 8px;padding-top:20px;border-top:1px solid #edf0f5}
+@media(max-width:700px){.card{padding:18px 16px 26px}.brand{margin-bottom:20px}.hero{padding:42px 18px}.intro{font-size:14px}.features{grid-template-columns:1fr;margin:24px 0}.feature{padding:20px}.about{padding:23px 20px}.form{padding:20px}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body><main class="card">
-<header class="brand"><div class="mark">♞</div><h1>آکادمی نایت</h1><div class="sub">آکادمی هوشمند</div></header>
-<p class="intro">آکادمی نایت فضایی برای مدرسه پوریای راثی می‌باشد.</p>
-<section id="sessionPanel" class="session-panel"><p id="sessionWelcome">به آکادمی نایت خوش آمدی. برای ورود به پنل حساب خودت روی دکمه زیر بزن.</p><button id="continueToDashboard" class="submit" type="button">ورود به پنل من</button></section>
+<header class="brand"><div class="mark">♞</div><div><h1>آکادمی نایت</h1><div class="sub">آکادمی هوشمند مدرسه پوریای راثی</div></div></header>
+<section class="hero">
+ <span class="eyebrow">یادگیری، تجربه، پیشرفت</span>
+ <h2>به آکادمی نایت خوش آمدید</h2>
+ <p>اینجا یادگیری فقط خواندن درس‌ها نیست؛ فرصتی است برای کشف توانایی‌ها، پرسیدن سؤال‌های تازه، تمرین کردن و ساختن مسیر پیشرفت. آکادمی نایت فضایی آموزشی برای دانش‌آموزان و آموزگاران مدرسه پوریای راثی است.</p>
+ <section id="sessionPanel" class="session-panel"><p id="sessionWelcome">برای ورود به فضای آموزشی آکادمی، دکمه زیر را انتخاب کنید.</p><button id="continueToDashboard" class="submit" type="button">ورود به آکادمی</button></section>
+</section>
+<section class="features" aria-label="امکانات آکادمی">
+ <article class="feature"><div class="symbol">📚</div><h3>یادگیری منظم</h3><p>دسترسی به درس‌ها و محتوای آموزشی در یک فضای ساده و منظم؛ برای اینکه هر موضوع را با تمرکز دنبال کنید.</p></article>
+ <article class="feature"><div class="symbol">💡</div><h3>پرسش و کشف</h3><p>سؤال بپرسید، ایده‌های تازه را بررسی کنید و با تمرین و گفت‌وگو، درک عمیق‌تری از مطالب به دست آورید.</p></article>
+ <article class="feature"><div class="symbol">🎓</div><h3>همراهی آموزشی</h3><p>دانش‌آموزان و آموزگاران در محیطی مشترک به هم نزدیک‌تر می‌شوند و مسیر آموزش را پیگیری می‌کنند.</p></article>
+</section>
+<section class="about"><h3>آینده با یادگیری ساخته می‌شود</h3><p>در آکادمی نایت تلاش می‌کنیم محیطی فراهم کنیم که کنجکاوی تشویق شود، تلاش ارزش داشته باشد و هر دانش‌آموز بتواند قدم‌به‌قدم توانایی‌های خودش را گسترش دهد. با ورود به حساب کاربری، به بخش اختصاصی خود در آکادمی دسترسی خواهید داشت.</p></section>
 <div class="tabs"><button class="tab active" type="button" data-form="login">ورود به حساب</button><button class="tab" type="button" data-form="signup">ثبت‌نام</button></div>
 <form id="login" class="form active">
 <label for="loginEmail">ایمیل</label><input id="loginEmail" type="email" autocomplete="email" required placeholder="ایمیل حساب کاربری">
