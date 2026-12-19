@@ -131,24 +131,29 @@ document.getElementById("resetPassword").addEventListener("submit",async e=>{
   const {data:{session}}=await client.auth.getSession();
   if(session && window.location.hash.includes("type=recovery")){showForm("resetPassword");return;}
   if(session){
-   const {data:profile,error:profileError}=await client.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle();
-   if(profileError)throw profileError;
-   if(!profile || profile.approved!==true){
-    await client.auth.signOut();
-    showStatus("نشست قبلی معتبر نیست یا حساب هنوز تأیید نشده است. دوباره پس از تأیید وارد شو.",true);
-    return;
-   }
    const destinations={creator:"creator.html",admin:"admin.html",teacher:"teacher.html",student:"student.html"};
-   const destination=destinations[profile.role];
-   if(!destination){await client.auth.signOut();showStatus("برای این حساب پنلی تعریف نشده است.",true);return;}
-   const {data:chatProfile,error:chatError}=await client.from("ka_chat_profiles").select("display_name,username,bio,avatar_url").eq("user_id",session.user.id).maybeSingle();
-   if(chatError)throw chatError;
-   const complete=!!(chatProfile&&chatProfile.display_name?.trim()&&chatProfile.username?.trim()&&chatProfile.bio?.trim()&&chatProfile.avatar_url?.trim());
    document.querySelectorAll(".tabs,.form,.note").forEach(el=>el.style.display="none");
    document.getElementById("sessionPanel").style.display="block";
-   document.getElementById("sessionWelcome").textContent="حساب شما شناسایی شد. برای ورود به پنل آکادمی نایت روی دکمه زیر بزن.";
-   document.getElementById("continueToDashboard").addEventListener("click",()=>{
-    location.assign(complete?destination:"complete-profile.html?next="+encodeURIComponent(destination));
+   document.getElementById("sessionWelcome").textContent="خوش آمدی! صفحه معرفی آکادمی نایت؛ برای ورود به پنل خودت دکمه زیر را بزن.";
+   const continueButton=document.getElementById("continueToDashboard");
+   continueButton.addEventListener("click",async()=>{
+    continueButton.disabled=true;
+    continueButton.textContent="در حال بررسی حساب...";
+    try{
+     const {data:profile,error:profileError}=await client.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle();
+     if(profileError)throw profileError;
+     if(!profile || profile.approved!==true)throw new Error("حساب شما هنوز تأیید نشده یا اطلاعات نقش آن کامل نیست.");
+     const destination=destinations[profile.role];
+     if(!destination)throw new Error("برای این حساب پنلی تعریف نشده است.");
+     const {data:chatProfile,error:chatError}=await client.from("ka_chat_profiles").select("display_name,username,bio,avatar_url").eq("user_id",session.user.id).maybeSingle();
+     if(chatError)throw chatError;
+     const complete=!!(chatProfile&&chatProfile.display_name?.trim()&&chatProfile.username?.trim()&&chatProfile.bio?.trim()&&chatProfile.avatar_url?.trim());
+     location.assign(complete?destination:"complete-profile.html?next="+encodeURIComponent(destination));
+    }catch(error){
+     showStatus(friendlyError(error),true);
+     continueButton.disabled=false;
+     continueButton.textContent="تلاش دوباره برای ورود به پنل";
+    }
    });
   }
  }catch(error){console.warn("Password recovery initialization:",error);}
