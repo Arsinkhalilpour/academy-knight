@@ -39,6 +39,29 @@ input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #2457d615}
 .status{display:none;max-width:440px;margin:13px auto;padding:12px;border-radius:10px;background:#eaf7ef;color:#17633b;font-size:12px;line-height:2}
 footer{text-align:center;color:#8a96a8;font-size:11px;margin:36px 0 8px;padding-top:20px;border-top:1px solid #edf0f5}
 @media(max-width:700px){.card{padding:18px 16px 26px}.brand{margin-bottom:20px}.hero{padding:42px 18px}.intro{font-size:14px}.features{grid-template-columns:1fr;margin:24px 0}.feature{padding:20px}.about{padding:23px 20px}.form{padding:20px}}
+
+/* Extended academy introduction */
+.section-heading{text-align:center;max-width:760px;margin:64px auto 28px}
+.section-heading .kicker{color:var(--blue);font-size:12px;font-weight:800;letter-spacing:.2px}
+.section-heading h3{font-size:27px;line-height:1.7;margin:8px 0;color:#14213a}
+.section-heading p{font-size:14px;line-height:2.2;color:#64748b;margin:0}
+.path-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:28px 0}
+.path-card{border:1px solid var(--line);border-radius:20px;padding:26px;background:#fff;min-height:190px}
+.path-card .number{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#edf2ff;color:var(--blue);font-weight:800}
+.path-card h4{font-size:17px;margin:15px 0 7px;color:#1b2b48}
+.path-card p{font-size:13px;line-height:2.1;color:#66758b;margin:0}
+.quote-band{margin:54px 0;padding:38px 28px;border-radius:24px;background:#172b50;color:#fff;text-align:center}
+.quote-band h3{font-size:25px;margin:0 0 10px}
+.quote-band p{max-width:760px;margin:0 auto;color:#d9e3f6;font-size:14px;line-height:2.3}
+.values-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:26px 0 50px}
+.value-item{padding:20px 18px;border-radius:16px;background:#f7f9fd;border:1px solid #edf0f5}
+.value-item strong{display:block;color:#203354;font-size:14px;margin-bottom:7px}
+.value-item span{display:block;color:#718096;font-size:12px;line-height:2}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:26px 0 50px}
+.step{padding:22px;border-right:3px solid #cbd8f8;background:#fafbfe;border-radius:12px}
+.step b{display:block;font-size:14px;color:#203354;margin-bottom:8px}
+.step p{margin:0;color:#718096;font-size:12px;line-height:2}
+@media(max-width:700px){.path-grid,.values-grid,.steps{grid-template-columns:1fr}.section-heading{margin:44px auto 22px}.section-heading h3{font-size:22px}.quote-band{padding:30px 20px}.quote-band h3{font-size:21px}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body><main class="card">
@@ -55,7 +78,46 @@ footer{text-align:center;color:#8a96a8;font-size:11px;margin:36px 0 8px;padding-
  <article class="feature"><div class="symbol">🎓</div><h3>همراهی آموزشی</h3><p>دانش‌آموزان و آموزگاران در محیطی مشترک به هم نزدیک‌تر می‌شوند و مسیر آموزش را پیگیری می‌کنند.</p></article>
 </section>
 <section class="about"><h3>آینده با یادگیری ساخته می‌شود</h3><p>در آکادمی نایت تلاش می‌کنیم محیطی فراهم کنیم که کنجکاوی تشویق شود، تلاش ارزش داشته باشد و هر دانش‌آموز بتواند قدم‌به‌قدم توانایی‌های خودش را گسترش دهد. با ورود به حساب کاربری، به بخش اختصاصی خود در آکادمی دسترسی خواهید داشت.</p></section>
-<div class="tabs"><button class="tab active" type="button" data-form="login">ورود به حساب</button><button class="tab" type="button" data-form="signup">ثبت‌نام</button></div>
+
+<section class="section-heading">
+ <span class="kicker">یک فضای آموزشی برای رشد</span>
+ <h3>در آکادمی نایت چه چیزی منتظر شماست؟</h3>
+ <p>آکادمی نایت تلاش می‌کند مسیر آموزش را روشن‌تر، منظم‌تر و جذاب‌تر کند. هر بخش برای کمک به یادگیری بهتر و ارتباط ساده‌تر اعضای مدرسه طراحی شده است.</p>
+</section>
+<section class="path-grid" aria-label="بخش‌های آموزشی">
+ <article class="path-card"><span class="number">۱</span><h4>کلاس و محتوای آموزشی</h4><p>درس‌ها و منابع آموزشی را دنبال کنید، نکته‌های مهم را مرور کنید و برای یادگیری هر موضوع قدم‌های کوچک و پیوسته بردارید.</p></article>
+ <article class="path-card"><span class="number">۲</span><h4>ارتباط و همکاری</h4><p>در فضای آموزشی با آموزگاران و هم‌کلاسی‌ها ارتباط داشته باشید و تجربه‌های یادگیری را در کنار یکدیگر پیش ببرید.</p></article>
+ <article class="path-card"><span class="number">۳</span><h4>تمرین و سنجش آموخته‌ها</h4><p>با تمرین و آزمون، میزان یادگیری خود را بررسی کنید و موضوع‌هایی را که به مرور بیشتر نیاز دارند بشناسید.</p></article>
+ <article class="path-card"><span class="number">۴</span><h4>همراهی هوشمند</h4><p>از ابزارهای آموزشی آکادمی برای طرح پرسش، مرور مفاهیم و پیدا کردن راه‌های تازه برای فهم بهتر مطالب استفاده کنید.</p></article>
+</section>
+<section class="quote-band">
+ <h3>هر قدم کوچک، آغاز یک پیشرفت بزرگ است</h3>
+ <p>قرار نیست همه چیز را از همان ابتدا بدانیم. مهم این است که کنجکاو بمانیم، سؤال بپرسیم، تمرین کنیم و از تجربه‌های تازه یاد بگیریم. آکادمی نایت برای همراهی در همین مسیر ساخته شده است.</p>
+</section>
+<section class="section-heading">
+ <span class="kicker">با هم بهتر یاد می‌گیریم</span>
+ <h3>ارزش‌هایی که در آکادمی دنبال می‌کنیم</h3>
+ <p>یادگیری زمانی ماندگارتر می‌شود که در کنار دانش، فرصت تجربه و رشد فردی هم وجود داشته باشد.</p>
+</section>
+<section class="values-grid">
+ <div class="value-item"><strong>کنجکاوی</strong><span>پرسیدن سؤال‌های خوب، شروع پیدا کردن پاسخ‌های تازه است.</span></div>
+ <div class="value-item"><strong>پشتکار</strong><span>پیشرفت با تمرین پیوسته و تلاش برای بهتر شدن شکل می‌گیرد.</span></div>
+ <div class="value-item"><strong>احترام</strong><span>به دیدگاه‌ها و تلاش دیگران احترام می‌گذاریم و از هم یاد می‌گیریم.</span></div>
+ <div class="value-item"><strong>مسئولیت‌پذیری</strong><span>هر عضو در ساختن محیطی امن و سازنده سهم دارد.</span></div>
+ <div class="value-item"><strong>همکاری</strong><span>با کمک و همراهی یکدیگر، راه‌های بیشتری برای حل مسئله پیدا می‌کنیم.</span></div>
+ <div class="value-item"><strong>رشد</strong><span>اشتباه‌ها بخشی از مسیر یادگیری‌اند و می‌توانند به تجربه تبدیل شوند.</span></div>
+</section>
+<section class="section-heading">
+ <span class="kicker">شروع مسیر شما</span>
+ <h3>چطور وارد آکادمی شویم؟</h3>
+ <p>برای استفاده از فضای اختصاصی آکادمی، کافی است مراحل زیر را دنبال کنید.</p>
+</section>
+<section class="steps">
+ <article class="step"><b>۱. ورود یا ثبت‌نام</b><p>اگر حساب کاربری دارید وارد شوید؛ در غیر این صورت فرم ثبت‌نام را تکمیل کنید.</p></article>
+ <article class="step"><b>۲. تأیید حساب</b><p>حساب‌های جدید پس از بررسی و تأیید مسئولان مدرسه فعال می‌شوند.</p></article>
+ <article class="step"><b>۳. شروع یادگیری</b><p>پس از تأیید، وارد پنل مخصوص خود شوید و از امکانات آموزشی استفاده کنید.</p></article>
+</section>
+\n<div class="tabs"><button class="tab active" type="button" data-form="login">ورود به حساب</button><button class="tab" type="button" data-form="signup">ثبت‌نام</button></div>
 <form id="login" class="form active">
 <label for="loginEmail">ایمیل</label><input id="loginEmail" type="email" autocomplete="email" required placeholder="ایمیل حساب کاربری">
 <label for="loginPassword">رمز عبور</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="رمز عبور">
