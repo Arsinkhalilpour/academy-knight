@@ -54,7 +54,7 @@ let lastBoardSend = 0;
 let pendingBoardStrokes = [];
 const staffIdentityCache = new Map();
 const boardCanvas = $("boardCanvas");
-const boardCtx = boardCanvas?.getContext("2d", { alpha: false });
+const boardCtx = boardCanvas?.getContext("2d", { alpha: true });
 const stageStatus = $("stageStatus");
 
 function setStageStatus(text) { if (stageStatus) stageStatus.textContent = text; }
