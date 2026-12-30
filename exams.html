@@ -11,6 +11,7 @@
 <div class="field"><label>توضیحات</label><input id="description" placeholder="راهنمای آزمون برای دانش‌آموز"></div>
 <div class="field"><label>سؤال‌های آزمون</label><p class="muted">برای هر سؤال متن، نوع و بارم را مشخص کن. پاسخ‌های چهارگزینه‌ای به‌صورت خودکار تصحیح می‌شوند.</p><div id="questionEditor"></div><button type="button" id="addQuestion" class="btn secondary">➕ افزودن سؤال</button></div><div class="field"><label>📎 فایل‌های ضمیمهٔ آزمون</label><input id="examFiles" type="file" multiple accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.pdf,.txt,.csv,.jpg,.jpeg,.png"><div class="muted">حداکثر ۵ فایل، هرکدام تا ۳۰ مگابایت.</div></div>
 <div class="field"><label>🎥 تنظیمات حضور در آزمون</label><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input id="cameraRequired" type="checkbox" style="width:auto"> دوربین دانش‌آموز هنگام آزمون روشن باشد (اجباری)</label><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input id="microphoneRequired" type="checkbox" style="width:auto"> میکروفون دانش‌آموز هنگام آزمون روشن باشد (اجباری)</label><small class="muted">اگر گزینه‌ای فعال شود، دانش‌آموز برای شروع آزمون باید اجازهٔ مرورگر را بدهد و نمی‌تواند آن دستگاه را حین آزمون خاموش کند.</small></div><div class="grid"><div class="field"><label>روش تصحیح تشریحی</label><select id="grading"><option value="teacher">معلم</option><option value="ai" disabled>هوش مصنوعی Gemini (پس از اتصال کلید فعال می‌شود)</option></select></div><div class="field"><label>مدت آزمون (دقیقه)</label><input id="duration" type="number" min="1" max="240" value="30"></div><div class="field"><label>حداکثر دفعات شرکت</label><input id="attempts" type="number" min="1" max="20" value="1"></div><div class="field"><label>ثبت نمرهٔ نهایی</label><select id="scorePolicy"><option value="highest">بالاترین نمره</option><option value="latest">آخرین نمره</option><option value="average">میانگین</option></select></div><div class="field"><label>تاریخ شروع آزمون (شمسی، اختیاری)</label><input id="startsDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۸/۲۸"></div><div class="field"><label>ساعت شروع آزمون</label><input id="startsTime" type="time" value="08:00"></div><div class="field"><label>تاریخ پایان / مهلت شرکت (شمسی، اختیاری)</label><input id="endsDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۸/۲۹"></div><div class="field"><label>ساعت پایان / مهلت شرکت</label><input id="endsTime" type="time" value="23:59"></div></div>
+<div class="field"><label>🎯 دانش‌آموزان مجاز به شرکت</label><select id="assignmentMode"><option value="all">همهٔ دانش‌آموزان آکادمی</option><option value="selected">فقط دانش‌آموزان انتخاب‌شده</option></select><div id="assignmentStudents" class="exam hidden"><p class="muted">در حال دریافت فهرست دانش‌آموزان...</p></div><small class="muted">اگر همه را انتخاب کنی، آزمون برای تمام دانش‌آموزان تأییدشده قابل مشاهده خواهد بود.</small></div>
 <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:12px 0"><input id="publish" type="checkbox" style="width:auto"> پس از ذخیره، آزمون منتشر شود</label>
 <button id="save" class="btn">ذخیرهٔ آزمون</button><div id="createStatus" class="status"></div></section>
 <section id="teacherGradingArea" class="panel hidden"><h2>🧑‍🏫 بررسی و تصحیح پاسخ‌ها</h2><p class="muted">پاسخ‌های دانش‌آموزان را ببین، نمرهٔ نهایی را از مجموع بارم وارد کن و نتیجه را ثبت کن.</p><div class="field"><label>انتخاب آزمون</label><select id="gradingExamSelect"><option value="">انتخاب آزمون</option></select></div><div id="teacherAttemptsList" class="muted">ابتدا یک آزمون انتخاب کن.</div><div id="gradingStatus" class="status"></div></section>
@@ -58,6 +59,26 @@ function jalaliToIso(dateText,timeText){
  const gy=found.getUTCFullYear(),gm=String(found.getUTCMonth()+1).padStart(2,"0"),gd=String(found.getUTCDate()).padStart(2,"0");
  return new Date(gy+"-"+gm+"-"+gd+"T"+time+":00+03:30").toISOString();
 }
+async function loadAssignableStudents(){
+ const box=$("assignmentStudents");
+ const {data,error}=await db.rpc("ka_exam_list_students_v1");
+ box.innerHTML="";
+ if(error){box.textContent="فهرست دانش‌آموزان دریافت نشد: "+error.message;return;}
+ if(!data?.length){box.textContent="دانش‌آموز تأییدشده‌ای پیدا نشد.";return;}
+ const tools=document.createElement("div");tools.className="row";
+ const all=document.createElement("button");all.type="button";all.className="btn secondary";all.textContent="انتخاب همه";
+ all.onclick=()=>box.querySelectorAll('input[type="checkbox"]').forEach(x=>x.checked=true);
+ const none=document.createElement("button");none.type="button";none.className="btn secondary";none.textContent="پاک‌کردن انتخاب";
+ none.onclick=()=>box.querySelectorAll('input[type="checkbox"]').forEach(x=>x.checked=false);
+ tools.append(all,none);box.append(tools);
+ data.forEach(student=>{
+  const label=document.createElement("label");label.style.cssText="display:flex;align-items:center;gap:9px;padding:8px 4px;border-bottom:1px solid var(--line);color:var(--text)";
+  const check=document.createElement("input");check.type="checkbox";check.value=student.student_id;check.style.width="auto";
+  const name=document.createElement("span");name.textContent=student.full_name||"دانش‌آموز";
+  label.append(check,name);box.append(label);
+ });
+}
+$("assignmentMode").addEventListener("change",()=>{$("assignmentStudents").classList.toggle("hidden",$("assignmentMode").value!=="selected");});
 $("addQuestion").addEventListener("click",addQuestion);
 addQuestion();
 try{
@@ -72,6 +93,7 @@ try{
   $("studentArea").classList.add("hidden");
   await loadTeacherExams();
   await loadTeacherGradingExams();
+  await loadAssignableStudents();
  }else if(profile.role==="student"){
   $("studentArea").classList.remove("hidden");$("myAttempts").classList.remove("hidden");
   await loadStudentExams();await loadHistory();
@@ -108,7 +130,7 @@ async function loadTeacherAttempts(){
 }
 
 async function loadTeacherExams(){
- const {data,error}=await db.from("ka_exams").select("id,title,subject,status,attachments,created_at").eq("created_by",session.user.id).order("created_at",{ascending:false});
+ const {data,error}=await db.from("ka_exams").select("id,title,subject,status,attachments,assignment_user_ids,created_at").eq("created_by",session.user.id).order("created_at",{ascending:false});
  if(error){say("createStatus","دریافت آزمون‌ها ناموفق بود: "+error.message);return;}
  const box=$("teacherArea");let list=document.getElementById("teacherExamList");
  if(!list){list=document.createElement("div");list.id="teacherExamList";list.className="panel";box.after(list);}
@@ -117,7 +139,7 @@ async function loadTeacherExams(){
  (data||[]).forEach(e=>{
   const d=document.createElement("div");d.className="exam";
   const info=document.createElement("b");info.textContent=e.title+" · "+(e.subject||"بدون درس");
-  const meta=document.createElement("p");meta.className="muted";meta.textContent="وضعیت: "+({draft:"پیش‌نویس",published:"منتشرشده",paused:"متوقف",closed:"بسته"}[e.status]||e.status)+" · "+((e.attachments||[]).length?e.attachments.length+" فایل ضمیمه":"بدون فایل ضمیمه");
+  const meta=document.createElement("p");meta.className="muted";meta.textContent="وضعیت: "+({draft:"پیش‌نویس",published:"منتشرشده",paused:"متوقف",closed:"بسته"}[e.status]||e.status)+" · "+((e.attachments||[]).length?e.attachments.length+" فایل ضمیمه":"بدون فایل ضمیمه")+" · "+((e.assignment_user_ids||[]).length?e.assignment_user_ids.length+" دانش‌آموز منتخب":"همهٔ دانش‌آموزان");
   const controls=document.createElement("div");controls.className="row";controls.style.justifyContent="flex-start";
   const status=document.createElement("select");status.style.maxWidth="190px";
   [["draft","پیش‌نویس"],["published","انتشار"],["paused","توقف موقت"],["closed","بستن آزمون"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;status.append(o);});status.value=e.status;
@@ -137,7 +159,8 @@ $("save").addEventListener("click",async()=>{
   const starts=jalaliToIso($("startsDate").value,$("startsTime").value),ends=jalaliToIso($("endsDate").value,$("endsTime").value);
   if(starts&&ends&&new Date(ends)<=new Date(starts))throw new Error("زمان پایان باید بعد از شروع باشد.");
   if(starts&&!ends)throw new Error("برای تعیین شروع آزمون، تاریخ پایان / مهلت شرکت را هم وارد کن.");
-  const row={created_by:session.user.id,title:$("title").value.trim(),subject:$("subject").value.trim(),description:$("description").value.trim(),questions,grading_mode:$("grading").value,duration_minutes:Number($("duration").value),max_attempts:Number($("attempts").value),score_policy:$("scorePolicy").value,camera_required:$("cameraRequired").checked,microphone_required:$("microphoneRequired").checked,starts_at:starts,ends_at:ends,status:$("publish").checked?"published":"draft"};
+  const selectedStudents=$("assignmentMode").value==="selected"?[...$("assignmentStudents").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value):[];if($("assignmentMode").value==="selected"&&!selectedStudents.length)throw new Error("برای آزمون اختصاصی، حداقل یک دانش‌آموز انتخاب کن.");
+  const row={created_by:session.user.id,title:$("title").value.trim(),subject:$("subject").value.trim(),description:$("description").value.trim(),questions,grading_mode:$("grading").value,duration_minutes:Number($("duration").value),max_attempts:Number($("attempts").value),score_policy:$("scorePolicy").value,assignment_user_ids:selectedStudents,camera_required:$("cameraRequired").checked,microphone_required:$("microphoneRequired").checked,starts_at:starts,ends_at:ends,status:$("publish").checked?"published":"draft"};
   if(!row.title)throw new Error("عنوان آزمون را وارد کن.");
   const answerKey={};questions.forEach((q,i)=>{if(q.type==="mcq"){answerKey[i]=q.answer;delete q.answer;}});
   row.questions=questions;
@@ -175,7 +198,7 @@ $("save").addEventListener("click",async()=>{
  finally{btn.disabled=false;}
 });
 async function loadStudentExams(){
- const {data,error}=await db.from("ka_exams").select("id,title,subject,description,questions,attachments,duration_minutes,max_attempts,starts_at,ends_at,camera_required,microphone_required").eq("status","published").order("created_at",{ascending:false});
+ const {data,error}=await db.from("ka_exams").select("id,title,subject,description,questions,attachments,duration_minutes,max_attempts,starts_at,ends_at,camera_required,microphone_required,assignment_user_ids").eq("status","published").order("created_at",{ascending:false});
  if(error){say("examList","دریافت آزمون‌ها ناموفق بود. "+error.message);return;}
  const box=$("examList");box.innerHTML="";
  if(!data?.length){box.textContent="فعلاً آزمون منتشرشده‌ای وجود ندارد.";return;}
@@ -298,7 +321,7 @@ $("micToggle").addEventListener("click",async()=>{
 window.addEventListener("pagehide",stopExamMedia);
 $("submitAttempt").addEventListener("click",()=>submitCurrentAttempt(false));
 async function loadHistory(){
- const {data,error}=await db.rpc("ka_student_exam_history_v1");
+ const {data,error}=await db.rpc("ka_student_exam_history_v2");
  const box=$("attemptHistory");
  if(error){box.textContent="دریافت تاریخچه آزمون‌ها ناموفق بود: "+error.message+" · تنظیم تاریخچهٔ آزمون باید در Supabase اجرا شود.";return;}
  box.innerHTML="";
@@ -314,7 +337,7 @@ async function loadHistory(){
   else{const scores=graded.map(x=>Number(x.score)||0);let finalScore;if(policy==="latest")finalScore=Number(graded.slice().sort((a,b)=>new Date(b.submitted_at)-new Date(a.submitted_at))[0].score)||0;else if(policy==="average")finalScore=scores.reduce((x,y)=>x+y,0)/scores.length;else finalScore=Math.max(...scores);value.textContent=(policy==="latest"?"بر اساس آخرین نمره":policy==="average"?"بر اساس میانگین نمره‌ها":"بر اساس بالاترین نمره")+" : "+finalScore.toFixed(2)+" از "+(items[0].max_score??0);}
   summary.append(title,value);box.append(summary);
  });
- data.forEach(a=>{const d=document.createElement("div");d.className="exam";const date=a.submitted_at?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tehran"}).format(new Date(a.submitted_at)):"—";d.textContent=(a.exam_title||"آزمون")+" · تلاش "+a.attempt_no+" · تاریخ شرکت: "+date+" · "+(a.status==="graded"?(a.score+"/"+a.max_score+" · "+(a.evaluation||"")):"در انتظار تصحیح");box.append(d);});
+ data.forEach(a=>{const d=document.createElement("div");d.className="exam";const date=a.submitted_at?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"Asia/Tehran"}).format(new Date(a.submitted_at)):"—";d.textContent=(a.exam_title||"آزمون")+" · تلاش "+a.attempt_no+" · تاریخ شرکت: "+date+" · "+(a.status==="graded"?(a.score+"/"+a.max_score+" · "+(a.evaluation||"")):"در انتظار تصحیح");box.append(d);if(a.feedback){const feedback=document.createElement("p");feedback.className="muted";feedback.textContent="بازخورد معلم: "+a.feedback;d.append(feedback);}});
 }
 
 })();
