@@ -11,7 +11,7 @@
   <div class="field"><label>درس‌های ثبت‌شده توسط من</label><div id="myLessons" class="muted">در حال دریافت درس‌ها...</div></div>
   <div class="field"><label for="fileTitle">عنوان محتوا</label><input id="fileTitle" maxlength="120" placeholder="مثلاً: تمرین فصل اول ریاضی"></div>
   <div class="field"><label for="lessonSelect">درس مربوط</label><select id="lessonSelect"><option value="">در حال دریافت درس‌ها...</option></select></div>
-  <div class="field"><label for="academyFile">انتخاب فایل (حداکثر 20 مگابایت)</label><input id="academyFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.mp4,.ppt,.pptx,.doc,.docx,.txt"></div>
+  <div class="field"><label for="academyFile">انتخاب فایل (حداکثر 40 مگابایت)</label><input id="academyFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.mp4,.ppt,.pptx,.doc,.docx,.txt"></div>
   <button class="action" id="uploadBtn" type="button">بارگذاری فایل</button>
   <div class="status" id="uploadStatus" role="status"></div>
 </div></section><section class="section"><h2>محتوای اخیر من</h2><table class="table"><thead><tr><th>عنوان</th><th>درس</th><th>نوع فایل</th><th>وضعیت</th></tr></thead><tbody id="fileRows"><tr><td colspan="4" class="empty">در حال دریافت فایل‌ها...</td></tr></tbody></table></section><section class="section" id="examGrading"><h2>بررسی و تصحیح آزمون‌ها 📝</h2><p class="muted">پاسخ‌های تشریحی آزمون‌هایی که خودت ساخته‌ای اینجا نمایش داده می‌شوند. نمرهٔ چهارگزینه‌ای از قبل محاسبه شده است.</p><button class="action" id="refreshExamAttempts" type="button">به‌روزرسانی پاسخ‌ها</button><div id="examAttemptsList" class="upload" style="text-align:right">در حال دریافت پاسخ‌ها...</div></section><section class="section"><h2>کارت تلاش دانش‌آموزان ✦</h2><p class="muted">هر ۱۰ کارت تلاش معلم برای یک دانش‌آموز، یک لوح تقدیر صادر می‌کند.</p><div class="field"><label for="awardStudent">انتخاب دانش‌آموز</label><select id="awardStudent"><option value="">در حال دریافت فهرست دانش‌آموزان...</option></select></div><div class="field"><label for="awardNote">یادداشت تشویقی (اختیاری)</label><input id="awardNote" maxlength="500" placeholder="مثلاً تلاش خوب در حل تمرین‌ها"></div><div style="display:flex;gap:9px;flex-wrap:wrap"><button class="action" id="awardStudentBtn" type="button">ثبت یک کارت تلاش</button><button class="action" id="revokeStudentBtn" type="button" style="background:#b94b55;color:white">پس‌گرفتن آخرین کارت من</button></div><div class="status" id="awardStatus" role="status"></div></section><footer class="footer">KNIGHT ACADEMY · پنل معلم</footer></main>
@@ -327,7 +327,7 @@
       const title=document.getElementById("fileTitle").value.trim();
       const lessonId=lessonSelect.value;
       if(!file || !title || !lessonId){setStatus("عنوان، درس و فایل را کامل انتخاب کن.",true);return;}
-      if(file.size>20*1024*1024){setStatus("حجم فایل بیشتر از ۲۰ مگابایت است.",true);return;}
+      if(file.size>40*1024*1024){setStatus("حجم فایل بیشتر از ۴۰ مگابایت است.",true);return;}
       uploadBtn.disabled=true; setStatus("در حال بارگذاری فایل...");
       const extension=(file.name.split(".").pop()||"").toLowerCase().replace(/[^a-z0-9]/g,"");
       const path=session.user.id+"/"+crypto.randomUUID()+(extension?"."+extension:"");
