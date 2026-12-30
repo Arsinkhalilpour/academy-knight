@@ -358,7 +358,7 @@ document.getElementById("creatorGroupForm")?.addEventListener("submit",async e=>
 
 async function loadCreatorExams(){
  const body=document.getElementById("creatorExamsRows");if(!body||!window.kaSupabase)return;body.innerHTML='<tr><td colspan="5" class="empty">در حال دریافت...</td></tr>';
- const {data,error}=await window.kaSupabase.rpc("ka_creator_list_exams");if(error){body.innerHTML='<tr><td colspan="5" class="empty">خطا: '+error.message+'</td></tr>';return;}
+ const {data,error}=await window.kaSupabase.rpc("ka_creator_list_exams");if(error){body.innerHTML='<tr><td colspan="6" class="empty">خطا: '+error.message+'</td></tr>';return;}
  body.innerHTML="";const labels={draft:"پیش‌نویس",published:"منتشرشده",closed:"بسته"};
  (data||[]).forEach(x=>{const tr=document.createElement("tr");[x.title,x.subject||"—",labels[x.status]||x.status,x.created_by||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});const td=document.createElement("td"),sel=document.createElement("select");sel.className="field";Object.entries(labels).forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;sel.append(o)});sel.value=x.status;const b=document.createElement("button");b.className="btn gold";b.textContent="ذخیره";b.onclick=async()=>{b.disabled=true;const {error}=await window.kaSupabase.rpc("ka_creator_set_exam_status",{p_exam_id:x.id,p_status:sel.value});if(error)alert("تغییر وضعیت انجام نشد: "+error.message);else alert("وضعیت آزمون ذخیره شد.");b.disabled=false;};td.append(sel,b);tr.append(td);body.append(tr);});
  if(!body.children.length)body.innerHTML='<tr><td colspan="5" class="empty">آزمونی ثبت نشده است.</td></tr>';
