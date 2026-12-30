@@ -13,7 +13,7 @@
 <div class="field"><label>🎥 تنظیمات حضور در آزمون</label><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input id="cameraRequired" type="checkbox" style="width:auto"> دوربین دانش‌آموز هنگام آزمون روشن باشد (اجباری)</label><label style="display:flex;gap:8px;align-items:center;margin:10px 0"><input id="microphoneRequired" type="checkbox" style="width:auto"> میکروفون دانش‌آموز هنگام آزمون روشن باشد (اجباری)</label><small class="muted">اگر گزینه‌ای فعال شود، دانش‌آموز برای شروع آزمون باید اجازهٔ مرورگر را بدهد و نمی‌تواند آن دستگاه را حین آزمون خاموش کند.</small></div><div class="grid"><div class="field"><label>روش تصحیح تشریحی</label><select id="grading"><option value="teacher">معلم</option><option value="ai" disabled>هوش مصنوعی Gemini (پس از اتصال کلید فعال می‌شود)</option></select></div><div class="field"><label>مدت آزمون (دقیقه)</label><input id="duration" type="number" min="1" max="240" value="30"></div><div class="field"><label>حداکثر دفعات شرکت</label><input id="attempts" type="number" min="1" max="20" value="1"></div><div class="field"><label>ثبت نمرهٔ نهایی</label><select id="scorePolicy"><option value="highest">بالاترین نمره</option><option value="latest">آخرین نمره</option><option value="average">میانگین</option></select></div><div class="field"><label>تاریخ شروع آزمون (شمسی، اختیاری)</label><input id="startsDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۸/۲۸"></div><div class="field"><label>ساعت شروع آزمون</label><input id="startsTime" type="time" value="08:00"></div><div class="field"><label>تاریخ پایان / مهلت شرکت (شمسی، اختیاری)</label><input id="endsDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۸/۲۹"></div><div class="field"><label>ساعت پایان / مهلت شرکت</label><input id="endsTime" type="time" value="23:59"></div></div>
 <div class="field"><label>🎯 دانش‌آموزان مجاز به شرکت</label><select id="assignmentMode"><option value="all">همهٔ دانش‌آموزان آکادمی</option><option value="selected">فقط دانش‌آموزان انتخاب‌شده</option></select><div id="assignmentStudents" class="exam hidden"><p class="muted">در حال دریافت فهرست دانش‌آموزان...</p></div><small class="muted">اگر همه را انتخاب کنی، آزمون برای تمام دانش‌آموزان تأییدشده قابل مشاهده خواهد بود.</small></div>
 <label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:12px 0"><input id="publish" type="checkbox" style="width:auto"> پس از ذخیره، آزمون منتشر شود</label>
-<button id="save" class="btn">ذخیرهٔ آزمون</button><div id="createStatus" class="status"></div></section>
+<div class="row" style="justify-content:flex-start"><button id="save" class="btn">ذخیرهٔ آزمون</button><button type="button" id="previewExam" class="btn secondary">👁️ پیش‌نمایش آزمون</button><button type="button" id="cancelEdit" class="btn secondary hidden">لغو ویرایش</button></div><div id="createStatus" class="status"></div><div id="examPreview" class="exam hidden"></div></section>
 <section id="teacherGradingArea" class="panel hidden"><h2>🧑‍🏫 بررسی و تصحیح پاسخ‌ها</h2><p class="muted">پاسخ‌های دانش‌آموزان را ببین، نمرهٔ نهایی را از مجموع بارم وارد کن و نتیجه را ثبت کن.</p><div class="field"><label>انتخاب آزمون</label><select id="gradingExamSelect"><option value="">انتخاب آزمون</option></select></div><div id="teacherAttemptsList" class="muted">ابتدا یک آزمون انتخاب کن.</div><div id="gradingStatus" class="status"></div></section>
 <section id="studentArea" class="panel hidden"><h2>📝 همهٔ آزمون‌های من</h2><div id="examList" class="muted">در حال دریافت آزمون‌ها...</div></section>
 <section id="attemptArea" class="panel hidden"><div class="row"><h2 id="attemptTitle">آزمون</h2><span id="timer" class="pill"></span></div><section class="exam" id="examMediaPanel"><b>🎥 تنظیمات دوربین و میکروفون</b><p class="muted">اختیاری است. با انتخاب هر دکمه، مرورگر اجازه دسترسی را می‌پرسد. تصویر و صدای شما ضبط یا ذخیره نمی‌شود؛ فقط پیش‌نمایش و بررسی روشن بودن دستگاه انجام می‌شود.</p><div class="row"><button type="button" class="btn secondary" id="cameraToggle">روشن‌کردن دوربین</button><button type="button" class="btn secondary" id="micToggle">روشن‌کردن میکروفون</button></div><video id="examCameraPreview" class="hidden" autoplay playsinline muted style="width:min(100%,420px);max-height:300px;object-fit:cover;border-radius:12px;margin-top:12px;background:#e8edf4"></video><div id="examMediaStatus" class="status" aria-live="polite">دوربین و میکروفون خاموش هستند.</div></section><div id="attemptQuestions"></div><button id="submitAttempt" class="btn">ثبت و ارسال پاسخ‌ها</button><div id="attemptStatus" class="status"></div></section>
@@ -24,7 +24,7 @@ const URL="https://rdsermutogewhcdsyoon.supabase.co",KEY="sb_publishable_kybJ2B3
 const $=id=>document.getElementById(id),say=(id,msg)=>$(id).textContent=msg;
 let session,profile,currentExam,examTimer=null,examDeadline=0,submittingAttempt=false;
 let examCameraStream=null,examMicStream=null;
-let questionCount=0;
+let questionCount=0,editingExamId=null,editingAttachments=[];
  function addQuestion(){
   const id=++questionCount,card=document.createElement("div");card.className="exam question-card";card.dataset.qid=id;
   card.innerHTML='<div class="row"><b>سؤال '+id+'</b><button type="button" class="btn secondary remove-question">حذف سؤال</button></div><div class="field"><label>متن سؤال</label><textarea class="q-text" placeholder="مثلاً حاصل ۲ + ۲ چیست؟" style="direction:rtl;text-align:right"></textarea></div><div class="grid"><div class="field"><label>نوع سؤال</label><select class="q-type"><option value="mcq">چهارگزینه‌ای</option><option value="written">تشریحی</option></select></div><div class="field"><label>بارم سؤال</label><input class="q-points" type="number" min="1" value="2"></div></div><div class="q-options"><div class="grid"><div class="field"><label>گزینه ۱</label><input class="q-option" placeholder="گزینه اول"></div><div class="field"><label>گزینه ۲</label><input class="q-option" placeholder="گزینه دوم"></div><div class="field"><label>گزینه ۳</label><input class="q-option" placeholder="گزینه سوم"></div><div class="field"><label>گزینه ۴</label><input class="q-option" placeholder="گزینه چهارم"></div></div><div class="field"><label>پاسخ صحیح</label><select class="q-answer"><option value="0">گزینه ۱</option><option value="1">گزینه ۲</option><option value="2">گزینه ۳</option><option value="3">گزینه ۴</option></select></div></div>';
@@ -129,6 +129,74 @@ async function loadTeacherAttempts(){
  say("gradingStatus",data.length+" پاسخ دریافت شد.");
 }
 
+function isoToJalaliInput(value){
+ if(!value)return "";
+ const parts=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"Asia/Tehran"}).formatToParts(new Date(value));
+ const p={};parts.forEach(x=>p[x.type]=x.value);return p.year+"/"+p.month+"/"+p.day;
+}
+function clearExamEditor(){
+ editingExamId=null;editingAttachments=[];$("title").value="";$("subject").value="";$("description").value="";
+ $("questionEditor").innerHTML="";questionCount=0;addQuestion();$("examFiles").value="";
+ $("grading").value="teacher";$("duration").value="30";$("attempts").value="1";$("scorePolicy").value="highest";
+ $("startsDate").value="";$("startsTime").value="08:00";$("endsDate").value="";$("endsTime").value="23:59";
+ $("cameraRequired").checked=false;$("microphoneRequired").checked=false;$("assignmentMode").value="all";
+ $("assignmentStudents").classList.add("hidden");$("assignmentStudents").querySelectorAll('input[type="checkbox"]').forEach(x=>x.checked=false);
+ $("publish").checked=false;$("save").textContent="ذخیرهٔ آزمون";$("cancelEdit").classList.add("hidden");
+ say("createStatus","فرم برای ساخت آزمون جدید آماده است.");
+}
+async function editExam(examId){
+ say("createStatus","در حال بارگذاری آزمون برای ویرایش...");
+ const {data:e,error}=await db.from("ka_exams").select("*").eq("id",examId).eq("created_by",session.user.id).eq("status","draft").single();
+ if(error||!e){say("createStatus","فقط پیش‌نویس‌های خودت قابل ویرایش‌اند. "+(error?.message||""));return;}
+ const {count,error:attemptError}=await db.from("ka_exam_attempts").select("id",{count:"exact",head:true}).eq("exam_id",examId);
+ if(attemptError){say("createStatus","امکان بررسی سابقهٔ شرکت وجود نداشت؛ برای جلوگیری از تغییر آزمون، ویرایش انجام نشد.");return;}
+ if((count||0)>0){say("createStatus","این آزمون سابقهٔ شرکت دارد و برای حفظ سوابق، ویرایش محتوای آن غیرفعال است.");return;}
+ const {data:keyRow,error:keyError}=await db.from("ka_exam_answer_keys").select("answer_key").eq("exam_id",examId).maybeSingle();
+ if(keyError){say("createStatus","دریافت کلید پاسخ ممکن نشد: "+keyError.message);return;}
+ editingExamId=examId;editingAttachments=Array.isArray(e.attachments)?e.attachments:[];
+ $("title").value=e.title||"";$("subject").value=e.subject||"";$("description").value=e.description||"";
+ $("grading").value=e.grading_mode||"teacher";$("duration").value=e.duration_minutes||30;$("attempts").value=e.max_attempts||1;
+ $("scorePolicy").value=e.score_policy||"highest";$("startsDate").value=isoToJalaliInput(e.starts_at);$("endsDate").value=isoToJalaliInput(e.ends_at);
+ $("startsTime").value=e.starts_at?new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone:"Asia/Tehran"}).format(new Date(e.starts_at)):"08:00";
+ $("endsTime").value=e.ends_at?new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",hourCycle:"h23",timeZone:"Asia/Tehran"}).format(new Date(e.ends_at)):"23:59";
+ $("cameraRequired").checked=!!e.camera_required;$("microphoneRequired").checked=!!e.microphone_required;
+ const assigned=Array.isArray(e.assignment_user_ids)?e.assignment_user_ids:[];
+ $("assignmentMode").value=assigned.length?"selected":"all";$("assignmentStudents").classList.toggle("hidden",!assigned.length);
+ $("assignmentStudents").querySelectorAll('input[type="checkbox"]').forEach(x=>x.checked=assigned.includes(x.value));
+ $("publish").checked=false;
+ $("questionEditor").innerHTML="";questionCount=0;
+ (Array.isArray(e.questions)?e.questions:[]).forEach((q,i)=>{
+  addQuestion();const card=$("questionEditor").lastElementChild;
+  card.querySelector(".q-text").value=q.text||"";card.querySelector(".q-type").value=q.type||"mcq";
+  card.querySelector(".q-points").value=q.points||1;
+  const options=card.querySelectorAll(".q-option");(q.options||["","","",""]).forEach((v,j)=>{if(options[j])options[j].value=v;});
+  card.querySelector(".q-answer").value=String((keyRow?.answer_key||{})[i]??0);
+  card.querySelector(".q-options").style.display=q.type==="written"?"none":"block";
+ });
+ $("save").textContent="ذخیرهٔ تغییرات";$("cancelEdit").classList.remove("hidden");
+ $("examPreview").classList.add("hidden");say("createStatus","حالت ویرایش فعال شد. این آزمون هنوز پیش‌نویس است.");
+ $("teacherArea").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function showExamPreview(){
+ try{
+  const questions=buildQuestions(),box=$("examPreview");box.innerHTML="";
+  const title=document.createElement("h3");title.textContent=$("title").value.trim()||"پیش‌نمایش آزمون";
+  const meta=document.createElement("p");meta.className="muted";meta.textContent=($("subject").value.trim()||"بدون درس")+" · "+$("duration").value+" دقیقه · "+questions.length+" سؤال · "+questions.reduce((n,q)=>n+Number(q.points||0),0)+" نمره";
+  box.append(title,meta);
+  questions.forEach((q,i)=>{
+   const card=document.createElement("div");card.className="q";
+   const heading=document.createElement("b");heading.textContent=(i+1)+". "+q.text+" ("+q.points+" نمره)";
+   card.append(heading);
+   if(q.type==="mcq")q.options.forEach((option,j)=>{const line=document.createElement("div");line.className="muted";line.textContent=String.fromCharCode(0x06F1+j)+") "+option;card.append(line);});
+   else{const line=document.createElement("p");line.className="muted";line.textContent="پاسخ تشریحی: ................................";card.append(line);}
+   box.append(card);
+  });
+  box.classList.remove("hidden");
+  box.scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){say("createStatus","پیش‌نمایش آماده نشد: "+error.message);}
+}
+$("previewExam").addEventListener("click",showExamPreview);
+$("cancelEdit").addEventListener("click",()=>{clearExamEditor();$("examPreview").classList.add("hidden");});
 async function loadTeacherExams(){
  const {data,error}=await db.from("ka_exams").select("id,title,subject,status,attachments,assignment_user_ids,created_at").eq("created_by",session.user.id).order("created_at",{ascending:false});
  if(error){say("createStatus","دریافت آزمون‌ها ناموفق بود: "+error.message);return;}
@@ -147,6 +215,10 @@ async function loadTeacherExams(){
   update.addEventListener("click",async()=>{update.disabled=true;const {error}=await db.from("ka_exams").update({status:status.value,updated_at:new Date().toISOString()}).eq("id",e.id).eq("created_by",session.user.id);if(error){say("createStatus","تغییر وضعیت ناموفق بود: "+error.message);update.disabled=false;return;}say("createStatus","وضعیت آزمون به‌روزرسانی شد. ✅");await loadTeacherExams();await loadTeacherGradingExams();});
   const del=document.createElement("button");del.className="btn secondary";del.textContent="🗑️ حذف آزمون";
   del.addEventListener("click",async()=>{if(!confirm("آیا مطمئنی می‌خواهی این آزمون را برای همیشه حذف کنی؟ همهٔ پاسخ‌ها و سوابق شرکت در این آزمون نیز حذف می‌شوند."))return;del.disabled=true;del.textContent="در حال حذف...";if(e.attachments?.length){const {error:fileError}=await db.storage.from(FILE_BUCKET).remove(e.attachments.map(x=>x.path));if(fileError){alert("حذف فایل‌های ضمیمه ناموفق بود: "+fileError.message);del.disabled=false;del.textContent="🗑️ حذف آزمون";return;}}const {error}=await db.from("ka_exams").delete().eq("id",e.id).eq("created_by",session.user.id);if(error){alert("حذف انجام نشد: "+error.message);del.disabled=false;del.textContent="🗑️ حذف آزمون";return;}await loadTeacherExams();await loadTeacherGradingExams();await loadTeacherAttempts();});
+  if(e.status==="draft"){
+   const edit=document.createElement("button");edit.className="btn secondary";edit.textContent="✏️ ویرایش پیش‌نویس";
+   edit.addEventListener("click",()=>editExam(e.id));controls.append(edit);
+  }
   controls.append(status,update,del);d.append(info,meta,controls);list.append(d);
  });
 }
@@ -193,7 +265,46 @@ $("save").addEventListener("click",async()=>{
    await db.from("ka_exams").delete().eq("id",created.id);
    throw new Error("آپلود فایل ناموفق بود: "+fileError.message);
   }
-  say("createStatus","آزمون و "+attachments.length+" فایل ضمیمه ذخیره شد. ✅");$("title").value="";$("examFiles").value="";await loadTeacherExams();
+  let targetExamId=editingExamId;
+  if(targetExamId){
+   const {count,error:attemptError}=await db.from("ka_exam_attempts").select("id",{count:"exact",head:true}).eq("exam_id",targetExamId);
+   if(attemptError)throw new Error("بررسی سابقهٔ شرکت ناموفق بود؛ تغییرات ذخیره نشد.");
+   if((count||0)>0)throw new Error("این آزمون سابقهٔ شرکت دارد؛ برای حفظ سوابق امکان ویرایش آن وجود ندارد.");
+   const {error:keyError}=await db.from("ka_exam_answer_keys").upsert({exam_id:targetExamId,answer_key:answerKey},{onConflict:"exam_id"});
+   if(keyError)throw keyError;
+   const {error:updateError}=await db.from("ka_exams").update(row).eq("id",targetExamId).eq("created_by",session.user.id).eq("status","draft");
+   if(updateError)throw updateError;
+  }else{
+   const {data:created,error}=await db.from("ka_exams").insert(row).select("id").single();if(error)throw error;
+   targetExamId=created.id;
+   const {error:keyError}=await db.from("ka_exam_answer_keys").insert({exam_id:targetExamId,answer_key:answerKey});
+   if(keyError){await db.from("ka_exams").delete().eq("id",targetExamId);throw keyError;}
+  }
+  const attachments=[];
+  try{
+   for(const f of files){
+    const ext=f.name.split(".").pop().toLowerCase();let extractedText=null;
+    if(ext==="docx"){
+     if(!window.mammoth)throw new Error("ابزار خواندن DOCX بارگذاری نشد؛ صفحه را تازه‌سازی کن.");
+     const result=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});extractedText=(result.value||"").trim();
+    }else if(ext==="doc"){
+     if(typeof window.docToText!=="function")throw new Error("ابزار خواندن DOC بارگذاری نشد؛ صفحه را تازه‌سازی کن.");
+     extractedText=(window.docToText(await f.arrayBuffer())||"").trim();
+    }
+    if((ext==="doc"||ext==="docx")&&!extractedText)throw new Error("متنی از فایل Word استخراج نشد: "+f.name+"؛ ممکن است فایل اسکن‌شده، رمزدار یا خراب باشد.");
+    const safeName=f.name.split("/").join("_").split("\\").join("_");
+    const path=targetExamId+"/"+crypto.randomUUID()+"-"+safeName;
+    const {error:uploadError}=await db.storage.from(FILE_BUCKET).upload(path,f,{upsert:false});if(uploadError)throw uploadError;
+    attachments.push({name:f.name,path,size:f.size,...(extractedText?{text:extractedText,kind:"word-text"}:{})});
+   }
+   const allAttachments=editingExamId?[...editingAttachments,...attachments]:attachments;
+   if(allAttachments.length){const {error:updateError}=await db.from("ka_exams").update({attachments:allAttachments}).eq("id",targetExamId);if(updateError)throw updateError;}
+  }catch(fileError){
+   if(attachments.length)await db.storage.from(FILE_BUCKET).remove(attachments.map(x=>x.path));
+   throw new Error("آپلود فایل ناموفق بود: "+fileError.message);
+  }
+  say("createStatus",editingExamId?"تغییرات پیش‌نویس با موفقیت ذخیره شد. ✅":"آزمون و "+attachments.length+" فایل ضمیمه ذخیره شد. ✅");
+  clearExamEditor();$("examFiles").value="";$("examPreview").classList.add("hidden");await loadTeacherExams();await loadTeacherGradingExams();
  }catch(e){say("createStatus","ذخیره ناموفق: "+e.message);}
  finally{btn.disabled=false;}
 });
