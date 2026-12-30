@@ -247,6 +247,9 @@ document.getElementById("resetPassword").addEventListener("submit",async e=>{
      note.style.display="block";
      showForm("login");
      showStatus("برای ورود، اطلاعات حساب خود را وارد کن.");
+     // After pressing the main entry button, take the visitor straight to the login form.
+     document.querySelector(".tabs").scrollIntoView({behavior:"smooth",block:"start"});
+     setTimeout(()=>document.getElementById("loginEmail").focus({preventScroll:true}),450);
      return;
     }
     const {data:profile,error:profileError}=await client.from("ka_profiles").select("role,approved").eq("id",currentSession.user.id).maybeSingle();
