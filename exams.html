@@ -286,7 +286,7 @@ async function submitCurrentAttempt(autoSubmit=false){
   const {data:result,error}=await db.rpc("ka_exam_submit_attempt_v1",{p_attempt_id:currentExam.attemptId,p_answers:collectAnswers()});
   if(error)throw error;
   if(examTimer)clearInterval(examTimer);examTimer=null;stopExamMedia();
-  const resultText=result?.status==="graded"?"نمرهٔ شما: "+result.score+" از "+result.max_score+" 🎉":"پاسخ‌ها ثبت شدند. سؤال‌های تشریحی در انتظار بررسی معلم هستند.";
+  const resultText=(result?.deadline_passed?"مهلت آزمون تمام شده بود؛ آخرین پاسخ‌های ذخیره‌شده ثبت شدند. ":"")+(result?.status==="graded"?"نمرهٔ شما: "+result.score+" از "+result.max_score+" 🎉":"پاسخ‌ها ثبت شدند. سؤال‌های تشریحی در انتظار بررسی معلم هستند.");
   say("attemptStatus",(autoSubmit?"زمان آزمون تمام شد. ":"")+resultText);
   $("attemptArea").classList.add("hidden");currentExam=null;submittingAttempt=false;await loadHistory();await loadStudentExams();
  }catch(e){
