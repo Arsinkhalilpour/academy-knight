@@ -45,7 +45,28 @@
 <section id="examsControl" class="section"><div class="section-title"><div><h2>کنترل آزمون‌ها</h2><p>مشاهده همه آزمون‌ها و تغییر وضعیت انتشار</p></div><button class="btn gold" id="refreshCreatorExams">به‌روزرسانی آزمون‌ها</button></div><div class="notice">این بخش وضعیت آزمون را تغییر می‌دهد؛ حذف آزمون یا پاسخ‌های دانش‌آموزان از اینجا انجام نمی‌شود.</div><div class="box table-wrap"><table class="table"><thead><tr><th>عنوان</th><th>درس</th><th>وضعیت</th><th>ثبت‌کننده</th><th>عملیات</th></tr></thead><tbody id="creatorExamsRows"><tr><td colspan="5" class="empty">برای دریافت آزمون‌ها به‌روزرسانی را بزن.</td></tr></tbody></table></div></section>
 <section id="announcements" class="section"><div class="section-title"><div><h2>اعلان سراسری</h2><p>پیام برای اعضای تأییدشده آکادمی</p></div><button class="btn gold" id="refreshCreatorAnnouncements">به‌روزرسانی</button></div><div class="box"><form id="creatorAnnouncementForm"><label><span class="field-label">عنوان اعلان</span><input class="field" id="creatorAnnouncementTitle" maxlength="120" required></label><label><span class="field-label">متن اعلان</span><textarea class="field" id="creatorAnnouncementBody" rows="4" maxlength="3000" required></textarea></label><button class="btn gold" id="creatorAnnouncementBtn" type="submit">انتشار اعلان</button></form><p class="help" id="creatorAnnouncementStatus">اعلان فعال برای کاربران تأییدشده قابل مشاهده خواهد بود.</p></div><div class="box table-wrap" style="margin-top:14px"><table class="table"><thead><tr><th>عنوان</th><th>متن</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="creatorAnnouncementsRows"><tr><td colspan="4" class="empty">هنوز اعلانی ثبت نشده است.</td></tr></tbody></table></div></section>
 <section id="features" class="section"><div class="section-title"><div><h2>کلیدهای قابلیت‌ها</h2><p>روشن یا خاموش کردن ماژول‌های منتخب آکادمی</p></div><button class="btn gold" id="refreshCreatorFeatures">به‌روزرسانی</button></div><div class="notice">وضعیت این کلیدها در پایگاه داده ذخیره می‌شود و پس از تازه‌سازی صفحات، دسترسی به ماژول‌های مربوط کنترل می‌شود.</div><div class="box table-wrap"><table class="table"><thead><tr><th>قابلیت</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="creatorFeaturesRows"><tr><td colspan="3" class="empty">در حال دریافت تنظیمات...</td></tr></tbody></table></div></section>
-<section id="emergency" class="section"><div class="section-title"><div><h2>حالت اضطراری آکادمی</h2><p>نمایش صفحه توقف موقت برای همه کاربران به‌جز Creator</p></div></div><div class="notice">هنگام فعال‌سازی، کاربران عادی و بازدیدکنندگان صفحه نگهداری را می‌بینند. حساب Creator همچنان می‌تواند وارد پنل شود.</div><div class="box"><label><span class="field-label">پیام نمایش‌داده‌شده به کاربران</span><textarea class="field" id="emergencyMessage" rows="3" maxlength="500" placeholder="آکادمی موقتاً در حال به‌روزرسانی است."></textarea></label><div class="actions"><button class="btn gold" id="enableEmergency">فعال‌کردن حالت اضطراری</button><button class="btn" id="disableEmergency">غیرفعال‌کردن حالت اضطراری</button></div><p class="help" id="emergencyStatus">در حال دریافت وضعیت...</p></div></section>
+<section id="emergency" class="section">
+<div class="section-title"><div><h2>حالت اضطراری آکادمی</h2><p>قفل کامل سایت، حتی صفحه ورود؛ فقط Creator اجازه دسترسی دارد</p></div></div>
+<div class="notice">در حالت فعال، همه بازدیدکنندگان و کاربران به‌جز Creator فقط صفحه «حالت اضطراری» و توضیحی را که اینجا می‌نویسی می‌بینند. صفحه ورود و همه بخش‌های سایت نیز بسته می‌شوند.</div>
+<div class="box">
+<label><span class="field-label">پیام‌های آماده</span><select class="field" id="emergencyPreset">
+<option value="">انتخاب پیام آماده…</option>
+<option value="به دلیل اختلال فنی، آکادمی موقتاً از دسترس خارج شده است. لطفاً بعداً دوباره مراجعه کنید.">اختلال فنی</option>
+<option value="آکادمی در حال انجام تعمیرات و به‌روزرسانی است. لطفاً کمی بعد دوباره مراجعه کنید.">تعمیرات و به‌روزرسانی</option>
+<option value="به دلیل بررسی و رفع یک مشکل امنیتی، دسترسی به آکادمی موقتاً متوقف شده است.">بررسی امنیتی</option>
+<option value="آکادمی موقتاً تعطیل است. زمان بازگشایی از همین صفحه اعلام خواهد شد.">تعطیلی موقت</option>
+</select></label>
+<label><span class="field-label">توضیحات صفحه اضطراری (حداکثر ۵۰۰ نویسه)</span><textarea class="field" id="emergencyMessage" rows="4" maxlength="500" placeholder="دلیل توقف سایت و هر توضیحی که کاربران باید بدانند…"></textarea></label>
+<div style="border:1px dashed #8d713b;border-radius:12px;padding:14px;background:#0c1421;margin:4px 0 14px">
+<div class="field-label" style="margin-bottom:8px">پیش‌نمایش صفحه‌ای که کاربران می‌بینند</div>
+<div style="text-align:center;padding:18px 8px"><strong style="display:block;font-size:22px;color:#e7bd5b">حالت اضطراری</strong><p id="emergencyPreviewText" style="margin:10px auto 0;max-width:520px;color:#c8d4e5;font-size:12px;line-height:2;white-space:pre-wrap">توضیحات اضطراری اینجا نمایش داده می‌شود.</p></div>
+</div>
+<div class="actions"><button class="btn gold" id="enableEmergency">🚨 فعال‌سازی فوری حالت اضطراری</button><button class="btn" id="disableEmergency">بازگشایی سایت</button></div>
+<p class="help" id="emergencyStatus">در حال دریافت وضعیت...</p>
+</div>
+<div class="section-title"><div><h2>تاریخچه حالت اضطراری</h2><p>زمان فعال‌سازی و بازگشایی، نام Creator و پیام ثبت‌شده</p></div><button class="btn" id="refreshEmergencyHistory">به‌روزرسانی تاریخچه</button></div>
+<div class="box table-wrap"><table class="table"><thead><tr><th>وضعیت</th><th>پیام ثبت‌شده</th><th>انجام‌دهنده</th><th>زمان</th></tr></thead><tbody id="emergencyHistoryRows"><tr><td colspan="4" class="empty">در حال دریافت تاریخچه...</td></tr></tbody></table></div>
+</section>
 <section id="monitor" class="section"><div class="section-title"><div><h2>مانیتور زنده</h2><p>کاربران فعال در سه دقیقه اخیر و سلامت اتصال پایگاه داده</p></div><button class="btn gold" id="refreshCreatorMonitor">به‌روزرسانی</button></div><div class="cards"><div class="card"><small>کاربران آنلاین تقریبی</small><strong id="creatorOnlineCount">—</strong></div><div class="card"><small>اتصال پایگاه داده</small><strong id="creatorDbStatus">—</strong></div><div class="card"><small>وضعیت نشست Creator</small><strong id="creatorAuthStatus">—</strong></div><div class="card"><small>آخرین بررسی</small><strong id="creatorMonitorTime">—</strong></div></div><div class="box table-wrap" style="margin-top:14px"><table class="table"><thead><tr><th>کاربر</th><th>نقش</th><th>صفحه فعلی</th><th>آخرین فعالیت</th></tr></thead><tbody id="creatorPresenceRows"><tr><td colspan="4" class="empty">برای دریافت وضعیت به‌روزرسانی را بزن.</td></tr></tbody></table></div><p class="help">آنلاین یعنی مرورگر در سه دقیقه اخیر ضربان حضور فرستاده باشد؛ این عدد تخمینی است و ممکن است با بسته‌شدن ناگهانی مرورگر کمی تأخیر داشته باشد. وضعیت سرویس‌های خارجی از اینجا پایش نمی‌شود.</p></section>
 <section id="permissions" class="section"><div class="section-title"><div><h2>سطوح دسترسی مدیران</h2><p>تعیین دسترسی هر مدیر به بخش‌های واقعی پنل خودش</p></div><button class="btn gold" id="refreshManagerPermissions">به‌روزرسانی مدیران</button></div><div class="notice">این مجوزها نمایش بخش‌های پنل مدیر را کنترل می‌کنند؛ مجوزهای امنیتی توابع مدیریتی پایگاه داده همچنان جداگانه اعمال می‌شوند.</div><div class="box table-wrap"><table class="table"><thead><tr><th>مدیر</th><th>داشبورد</th><th>محتوا</th><th>مدیریت کاربران</th><th>پاداش‌ها</th><th>عملیات</th></tr></thead><tbody id="managerPermissionsRows"><tr><td colspan="6" class="empty">برای دریافت مدیران به‌روزرسانی را بزن.</td></tr></tbody></table></div></section>
 <section id="audit" class="section"><div class="section-title"><div><h2>گزارش امنیتی و تغییرات</h2><p>ثبت خودکار تغییرات در حساب‌ها، درس‌ها، آزمون‌ها، گروه‌ها و تنظیمات؛ نام عامل، نوع عملیات و فیلدهای تغییرکرده ثبت می‌شوند؛ ورود کاربران ثبت نمی‌شود</p></div><button class="btn gold" id="refreshCreatorAudit">به‌روزرسانی گزارش</button></div><div class="box table-wrap"><table class="table"><thead><tr><th>انجام‌دهنده</th><th>عملیات</th><th>موضوع</th><th>شناسه</th><th>فیلدهای تغییرکرده</th><th>زمان</th></tr></thead><tbody id="creatorAuditRows"><tr><td colspan="6" class="empty">هنوز گزارشی بارگذاری نشده است.</td></tr></tbody></table></div></section>
@@ -381,23 +402,48 @@ async function loadCreatorFeatures(){
 }
 document.getElementById("refreshCreatorFeatures")?.addEventListener("click",loadCreatorFeatures);
 
+function updateEmergencyPreview(){
+ const text=document.getElementById("emergencyMessage")?.value.trim();
+ const preview=document.getElementById("emergencyPreviewText");
+ if(preview)preview.textContent=text||"توضیحات اضطراری اینجا نمایش داده می‌شود.";
+}
+async function loadEmergencyHistory(){
+ const body=document.getElementById("emergencyHistoryRows");if(!body||!window.kaSupabase)return;
+ body.innerHTML='<tr><td colspan="4" class="empty">در حال دریافت تاریخچه...</td></tr>';
+ const {data,error}=await window.kaSupabase.rpc("ka_creator_list_emergency_history",{p_limit:50});
+ if(error){body.innerHTML='<tr><td colspan="4" class="empty">خطا در دریافت تاریخچه: '+error.message+'</td></tr>';return;}
+ body.innerHTML="";
+ const fmt=new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"short"});
+ (data||[]).forEach(item=>{
+  const tr=document.createElement("tr");
+  [item.emergency_mode?"🚨 فعال‌سازی":"✅ بازگشایی",item.emergency_message||"بدون توضیح",item.actor_name||"حساب حذف‌شده",fmt.format(new Date(item.created_at))].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});
+  body.append(tr);
+ });
+ if(!body.children.length)body.innerHTML='<tr><td colspan="4" class="empty">هنوز رویدادی ثبت نشده است.</td></tr>';
+}
 async function loadCreatorEmergency(){
  const status=document.getElementById("emergencyStatus");if(!window.kaSupabase)return;
  const {data,error}=await window.kaSupabase.from("ka_creator_system_settings").select("emergency_mode,emergency_message,updated_at").eq("id",true).maybeSingle();
  if(error){status.textContent="دریافت وضعیت ناموفق بود: "+error.message;return;}
  document.getElementById("emergencyMessage").value=data?.emergency_message||"";
- status.textContent=data?.emergency_mode?"🚨 حالت اضطراری فعال است.":"حالت اضطراری خاموش است.";
+ updateEmergencyPreview();
+ status.textContent=data?.emergency_mode?"🚨 حالت اضطراری فعال است؛ سایت برای همه کاربران به‌جز Creator بسته است.":"حالت اضطراری خاموش است؛ سایت در دسترس کاربران است.";
+ await loadEmergencyHistory();
 }
 async function setEmergency(enabled){
  const status=document.getElementById("emergencyStatus"),message=document.getElementById("emergencyMessage").value.trim();
+ if(enabled&&!message){status.textContent="قبل از فعال‌سازی، توضیحات صفحه اضطراری را بنویس.";return;}
  const buttons=[document.getElementById("enableEmergency"),document.getElementById("disableEmergency")];buttons.forEach(b=>b.disabled=true);
  const {error}=await window.kaSupabase.rpc("ka_creator_set_emergency",{p_enabled:enabled,p_message:message||null});
  if(error)status.textContent="ذخیره انجام نشد: "+error.message;
- else{status.textContent=enabled?"حالت اضطراری فعال شد.":"حالت اضطراری غیرفعال شد.";await loadCreatorEmergency();}
+ else{status.textContent=enabled?"حالت اضطراری فعال شد. کاربران دیگر فقط صفحه توقف را می‌بینند.":"سایت بازگشایی شد.";await loadCreatorEmergency();}
  buttons.forEach(b=>b.disabled=false);
 }
-document.getElementById("enableEmergency")?.addEventListener("click",()=>{if(confirm("حالت اضطراری برای همه کاربران به‌جز Creator فعال شود؟"))setEmergency(true);});
-document.getElementById("disableEmergency")?.addEventListener("click",()=>setEmergency(false));
+document.getElementById("emergencyMessage")?.addEventListener("input",updateEmergencyPreview);
+document.getElementById("emergencyPreset")?.addEventListener("change",event=>{if(event.target.value){document.getElementById("emergencyMessage").value=event.target.value;updateEmergencyPreview();}});
+document.getElementById("refreshEmergencyHistory")?.addEventListener("click",loadEmergencyHistory);
+document.getElementById("enableEmergency")?.addEventListener("click",()=>{if(confirm("هشدار: کل سایت، از جمله صفحه ورود، برای همه کاربران به‌جز Creator بسته می‌شود. ادامه می‌دهی؟"))setEmergency(true);});
+document.getElementById("disableEmergency")?.addEventListener("click",()=>{if(confirm("حالت اضطراری خاموش و دسترسی همه کاربران به سایت بازگردانده شود؟"))setEmergency(false);});
 
 async function loadCreatorMonitor(){
  const rows=document.getElementById("creatorPresenceRows");if(!rows||!window.kaSupabase)return;
