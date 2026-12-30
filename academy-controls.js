@@ -66,6 +66,29 @@
   ));
   if(systemSettings?.announcements_global_visible===true||announcementRoleAllowed)renderAnnouncements();
   if(!session||!profile?.approved)return;
+  /* Transparent support-session notice: the creator never receives the user's password or auth session. */
+  async function refreshSupportNotice(){
+   try{
+    const {data,error}=await client.from("ka_support_sessions")
+     .select("id,creator_name,status,started_at,ended_at")
+     .eq("target_user_id",session.user.id)
+     .order("started_at",{ascending:false}).limit(1);
+    if(error){console.warn("Knight Academy support notice:",error);return;}
+    const item=data?.[0];if(!item)return;
+    const existing=document.getElementById("kaSupportSessionNotice");
+    if(item.status==="ended"&&Date.now()-new Date(item.ended_at||item.started_at).getTime()>15*60*1000){existing?.remove();return;}
+    if(item.status!=="active"&&item.status!=="ended")return;
+    const notice=existing||document.createElement("aside");
+    notice.id="kaSupportSessionNotice";notice.dir="rtl";
+    notice.style.cssText="position:relative;z-index:9998;width:min(1100px,94%);margin:12px auto;padding:13px 16px;border:1px solid #c79b43;border-radius:13px;background:#fff6df;color:#28344a;font:13px/2 Vazirmatn,Tahoma,sans-serif;box-shadow:0 8px 25px #17243b18";
+    notice.textContent=item.status==="active"
+     ? "🛠️ اطلاعیه ورود اضطراری: "+(item.creator_name||"سازنده آکادمی")+" جلسه پشتیبانی حساب شما را آغاز کرده است. این رویداد ثبت شده و رمز عبور یا نشست ورود شما در اختیار سازنده قرار نمی‌گیرد."
+     : "✅ جلسه پشتیبانی سازنده آکادمی پایان یافته است.";
+    if(!existing)document.body.prepend(notice);
+   }catch(e){console.warn("Knight Academy support notice:",e);}
+  }
+  await refreshSupportNotice();
+  window.setInterval(refreshSupportNotice,30000);
   const {data:flags,error:flagError}=await client.from("ka_creator_feature_flags").select("feature_key,enabled");
   if(flagError)return;
   const enabled=Object.fromEntries((flags||[]).map(x=>[x.feature_key,x.enabled]));
