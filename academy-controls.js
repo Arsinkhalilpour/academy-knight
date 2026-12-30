@@ -37,10 +37,16 @@
   if(profile.role==="admin"){
    const {data:permissions}=await client.rpc("ka_admin_get_my_permissions");
    const allowed=permissions||{};
-   if(allowed.accounts!==true){
-    const section=document.getElementById("staffManagement");if(section)section.hidden=true;
-    document.querySelectorAll(".tile").forEach(tile=>{if(/ثبت.?نام|مدیریت دانش.?آموز/.test(tile.textContent||""))tile.hidden=true;});
-   }
+   if(allowed.dashboard!==true){const section=document.querySelector(".grid");if(section)section.hidden=true;}
+   if(allowed.content!==true){const section=document.getElementById("adminContentManagement");if(section)section.hidden=true;}
+   if(allowed.staff_management!==true){const section=document.getElementById("staffManagement");if(section)section.hidden=true;}
+   if(allowed.rewards!==true){const section=document.getElementById("adminRewards");if(section)section.hidden=true;}
+   document.querySelectorAll(".tile").forEach(tile=>{
+    const label=tile.textContent||"";
+    if(/ثبت.?نام|مدیریت دانش.?آموز/.test(label)&&allowed.staff_management!==true)tile.hidden=true;
+    if(/مدیریت محتوا/.test(label)&&allowed.content!==true)tile.hidden=true;
+    if(/کارت.?های تلاش|لوح.?های تقدیر/.test(label)&&allowed.rewards!==true)tile.hidden=true;
+   });
    const adminStatus=document.getElementById("adminStatus");
    if(adminStatus)adminStatus.textContent="سطح دسترسی این حساب از سوی Creator تنظیم شده است.";
   }
