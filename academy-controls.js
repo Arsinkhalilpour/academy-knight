@@ -1,5 +1,7 @@
 /* Knight Academy global controls: module gates + approved-user announcements. */
 (async function(){
+ document.documentElement.style.visibility="hidden";
+ const revealPage=()=>document.documentElement.style.removeProperty("visibility");
  const URL="https://rdsermutogewhcdsyoon.supabase.co";
  const KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
  function loadSdk(){
@@ -9,22 +11,26 @@
  try{
   await loadSdk();
   const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
-  const {data:{session}}=await client.auth.getSession();
+  const [settingsResult,sessionResult]=await Promise.all([
+   client.from("ka_creator_system_settings").select("emergency_mode,emergency_message").eq("id",true).maybeSingle(),
+   client.auth.getSession()
+  ]);
+  const {data:{session}}=sessionResult;
   let profile=null;
   if(session){
    const {data}=await client.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle();
    profile=data;
   }
-  const {data:systemSettings}=await client.from("ka_creator_system_settings").select("emergency_mode,emergency_message").eq("id",true).maybeSingle();
+  const systemSettings=settingsResult.data;
   if(systemSettings?.emergency_mode&&profile?.role!=="creator"){
    document.body.innerHTML="";
    document.body.style.cssText="margin:0;min-height:100vh;display:grid;place-items:center;background:#09111e;color:#f4f6fa;font-family:Vazirmatn,Tahoma,sans-serif;padding:22px;box-sizing:border-box";
-   const panel=document.createElement("main");panel.dir="rtl";panel.style.cssText="max-width:620px;text-align:center;padding:34px;border:1px solid #8d713b;border-radius:20px;background:#142238;box-shadow:0 18px 50px #0006";
-   const icon=document.createElement("div");icon.textContent="🚧";icon.style.fontSize="42px";
-   const title=document.createElement("h1");title.textContent="آکادمی موقتاً در دسترس نیست";
-   const message=document.createElement("p");message.textContent=systemSettings.emergency_message||"آکادمی موقتاً در حال به‌روزرسانی است. لطفاً بعداً دوباره مراجعه کنید.";message.style.cssText="line-height:2;color:#c8d4e5";
-   panel.append(icon,title,message);document.body.append(panel);return;
+   const panel=document.createElement("main");panel.dir="rtl";panel.style.cssText="width:min(620px,100%);text-align:center;padding:34px 24px;border:1px solid #8d713b;border-radius:20px;background:#142238;box-shadow:0 18px 50px #0006";
+   const title=document.createElement("h1");title.textContent="حالت اضطراری";title.style.cssText="font-size:28px;margin:0 0 14px;color:#e7bd5b";
+   const message=document.createElement("p");message.textContent=systemSettings.emergency_message||"آکادمی موقتاً در حال به‌روزرسانی است. لطفاً بعداً دوباره مراجعه کنید.";message.style.cssText="line-height:2;color:#e0e7f1;margin:0;white-space:pre-wrap";
+   panel.append(title,message);document.body.append(panel);revealPage();return;
   }
+  revealPage();
   if(!session||!profile?.approved)return;
   const {data:flags,error:flagError}=await client.from("ka_creator_feature_flags").select("feature_key,enabled");
   if(flagError)return;
@@ -75,5 +81,5 @@
    announcements.forEach(a=>{const item=document.createElement("article");item.style.cssText="padding-top:8px;margin-top:8px;border-top:1px solid #ead8ad";const title=document.createElement("b");title.textContent=a.title;const body=document.createElement("p");body.style.margin="2px 0 0";body.textContent=a.body;item.append(title,body);box.append(item);});
    document.body.prepend(box);
   }
- }catch(error){console.debug("Knight Academy global controls unavailable:",error);}
+ }catch(error){revealPage();console.debug("Knight Academy global controls unavailable:",error);}
 })();
