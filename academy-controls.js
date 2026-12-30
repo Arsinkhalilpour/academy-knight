@@ -32,7 +32,9 @@
    profile=data;
   }
   const systemSettings=settingsResult.data;
-  if(systemSettings?.emergency_mode&&(profile?.role!=="creator"||profile?.approved!==true)){
+  const current=(location.pathname.split("/").pop()||"index.html").toLowerCase();
+  /* creator.html has its own Creator-only auth gate; the global visitor screen must not overwrite its login form. */
+  if(current!=="creator.html"&&systemSettings?.emergency_mode&&(profile?.role!=="creator"||profile?.approved!==true)){
    document.body.innerHTML="";
    document.body.style.cssText="margin:0;min-height:100vh;display:grid;place-items:center;background:#09111e;color:#f4f6fa;font-family:Vazirmatn,Tahoma,sans-serif;padding:22px;box-sizing:border-box";
    const panel=document.createElement("main");panel.dir="rtl";panel.style.cssText="width:min(620px,100%);text-align:center;padding:34px 24px;border:1px solid #8d713b;border-radius:20px;background:#142238;box-shadow:0 18px 50px #0006";
@@ -45,7 +47,6 @@
   const {data:flags,error:flagError}=await client.from("ka_creator_feature_flags").select("feature_key,enabled");
   if(flagError)return;
   const enabled=Object.fromEntries((flags||[]).map(x=>[x.feature_key,x.enabled]));
-  const current=(location.pathname.split("/").pop()||"index.html").toLowerCase();
   const heartbeat=()=>client.from("ka_creator_presence").upsert({user_id:session.user.id,last_seen:new Date().toISOString(),current_page:current},{onConflict:"user_id"}).then(()=>{}).catch(()=>{});
   heartbeat();
   window.setInterval(heartbeat,60000);
