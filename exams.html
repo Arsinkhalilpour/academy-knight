@@ -236,35 +236,6 @@ $("save").addEventListener("click",async()=>{
   if(!row.title)throw new Error("عنوان آزمون را وارد کن.");
   const answerKey={};questions.forEach((q,i)=>{if(q.type==="mcq"){answerKey[i]=q.answer;delete q.answer;}});
   row.questions=questions;
-  const {data:created,error}=await db.from("ka_exams").insert(row).select("id").single();if(error)throw error;
-  const {error:keyError}=await db.from("ka_exam_answer_keys").insert({exam_id:created.id,answer_key:answerKey});
-  if(keyError){await db.from("ka_exams").delete().eq("id",created.id);throw keyError;}
-  const attachments=[];
-  try{
-   for(const f of files){
-    const ext=f.name.split(".").pop().toLowerCase();
-    let extractedText=null;
-    if(ext==="docx"){
-     if(!window.mammoth)throw new Error("ابزار خواندن DOCX بارگذاری نشد؛ صفحه را تازه‌سازی کن.");
-     const result=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});
-     extractedText=(result.value||"").trim();
-    }else if(ext==="doc"){
-     if(typeof window.docToText!=="function")throw new Error("ابزار خواندن DOC بارگذاری نشد؛ صفحه را تازه‌سازی کن.");
-     extractedText=(window.docToText(await f.arrayBuffer())||"").trim();
-    }
-    if((ext==="doc"||ext==="docx")&&!extractedText)throw new Error("متنی از فایل Word استخراج نشد: "+f.name+"؛ ممکن است فایل اسکن‌شده، رمزدار یا خراب باشد.");
-    const safeName=f.name.split("/").join("_").split("\\").join("_");
-    const path=created.id+"/"+crypto.randomUUID()+"-"+safeName;
-    const {error:uploadError}=await db.storage.from(FILE_BUCKET).upload(path,f,{upsert:false});
-    if(uploadError)throw uploadError;
-    attachments.push({name:f.name,path,size:f.size,...(extractedText?{text:extractedText,kind:"word-text"}:{})});
-   }
-   if(attachments.length){const {error:updateError}=await db.from("ka_exams").update({attachments}).eq("id",created.id);if(updateError)throw updateError;}
-  }catch(fileError){
-   if(attachments.length)await db.storage.from(FILE_BUCKET).remove(attachments.map(x=>x.path));
-   await db.from("ka_exams").delete().eq("id",created.id);
-   throw new Error("آپلود فایل ناموفق بود: "+fileError.message);
-  }
   let targetExamId=editingExamId;
   if(targetExamId){
    const {count,error:attemptError}=await db.from("ka_exam_attempts").select("id",{count:"exact",head:true}).eq("exam_id",targetExamId);
