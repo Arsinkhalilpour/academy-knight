@@ -549,17 +549,26 @@ window.loadRewardsOverview=loadRewardsOverview;
         const submit=document.getElementById("creatorLoginSubmit");
         const status=document.getElementById("creatorLoginStatus");
         submit.disabled=true;submit.textContent="در حال بررسی...";
-        status.textContent="";
-        const email=document.getElementById("creatorLoginEmail").value.trim();
-        const password=document.getElementById("creatorLoginPassword").value;
-        const {data,error}=await client.auth.signInWithPassword({email,password});
-        if(error || !data?.session){
-          status.textContent="ورود انجام نشد: "+(error?.message||"اطلاعات ورود بررسی نشد.");
+        status.textContent="در حال بررسی اطلاعات ورود و مجوز Creator...";
+        try{
+          const email=document.getElementById("creatorLoginEmail").value.trim();
+          const password=document.getElementById("creatorLoginPassword").value;
+          const {data,error}=await client.auth.signInWithPassword({email,password});
+          if(error)throw error;
+          if(!data?.user)throw new Error("ورود انجام شد اما اطلاعات حساب دریافت نشد.");
+          const {data:profile,error:profileError}=await client.from("ka_profiles")
+            .select("role,approved").eq("id",data.user.id).maybeSingle();
+          if(profileError)throw new Error("ورود انجام شد، اما بررسی نقش حساب ممکن نشد: "+profileError.message);
+          if(!profile || profile.role!=="creator" || profile.approved!==true){
+            await client.auth.signOut();
+            throw new Error("این حساب دسترسی Creator تأییدشده ندارد. فقط حساب اصلی Creator مجاز است.");
+          }
+          status.textContent="ورود و مجوز تأیید شد؛ در حال بازکردن تنظیمات اضطراری...";
+          location.replace("./creator.html#emergency");
+        }catch(error){
+          status.textContent="خطا: "+(error?.message||"ورود ناموفق بود.");
           submit.disabled=false;submit.textContent="ورود و بازکردن تنظیمات اضطراری";
-          return;
         }
-        status.textContent="ورود انجام شد؛ در حال بازکردن تنظیمات...";
-        location.replace("./creator.html#emergency");
       });
       return;
     }
