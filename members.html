@@ -83,5 +83,5 @@ function render(){
 function openProfile(x){$("profileAvatar").src=x.avatar_url||"";$("profileName").textContent=x.display_name;$("profileRole").textContent=roleFa[x.role]||"عضو";$("profileUsername").textContent="@"+x.username;$("profileBio").textContent=x.bio||"این عضو توضیحی برای پروفایلش ننوشته است.";$("modal").classList.add("open")}
 $("search").addEventListener("input",render);$("close").onclick=()=>$("modal").classList.remove("open");$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("open")});
 boot().catch(e=>{$("status").textContent="دریافت اعضا ناموفق بود: "+(e.message||"خطای نامشخص")});
-</script><script src="./academy-controls.js?v=7"></script>
+</script><script src="./academy-controls.js?v=8"></script>
 </body></html>
