@@ -69,7 +69,7 @@ async function loadApprovedUsers(){
  const body=document.getElementById("approvedUsers");
  if(!body || !window.kaSupabase)return;
  body.innerHTML='<tr><td colspan="5" class="empty">در حال دریافت کاربران...</td></tr>';
- const {data,error}=await window.kaSupabase.rpc("ka_creator_list_users_v2");
+ const {data,error}=await window.kaSupabase.rpc("ka_creator_list_accounts_v1");
  if(error){body.innerHTML='<tr><td colspan="5" class="empty">خطا: '+error.message+'</td></tr>';return;}
  if(!data || !data.length){body.innerHTML='<tr><td colspan="5" class="empty">کاربر تأییدشده‌ای پیدا نشد.</td></tr>';return;}
  body.innerHTML="";
@@ -384,7 +384,7 @@ document.getElementById("downloadCreatorBackup")?.addEventListener("click",async
  const status=document.getElementById("creatorBackupStatus"),button=document.getElementById("downloadCreatorBackup");button.disabled=true;status.textContent="در حال آماده‌سازی خروجی...";
  try{
   const [users,groups,exams,announcements,audit]=await Promise.all([
-   window.kaSupabase.rpc("ka_creator_list_users_v2"),window.kaSupabase.rpc("ka_creator_list_groups"),window.kaSupabase.rpc("ka_creator_list_exams"),window.kaSupabase.rpc("ka_creator_list_announcements"),window.kaSupabase.rpc("ka_creator_list_audit_logs",{p_limit:250})
+   window.kaSupabase.rpc("ka_creator_list_accounts_v1"),window.kaSupabase.rpc("ka_creator_list_groups"),window.kaSupabase.rpc("ka_creator_list_exams"),window.kaSupabase.rpc("ka_creator_list_announcements"),window.kaSupabase.rpc("ka_creator_list_audit_logs",{p_limit:250})
   ]);
   const failed=[users,groups,exams,announcements,audit].find(x=>x.error);if(failed)throw failed.error;
   const payload={exported_at:new Date().toISOString(),scope:"administrative JSON export; not a full database backup",users:users.data||[],groups:groups.data||[],exams:exams.data||[],announcements:announcements.data||[],audit_logs:audit.data||[]};
