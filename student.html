@@ -35,6 +35,8 @@ button{font:inherit;border:0;border-radius:9px;padding:9px 13px;cursor:pointer}.
 <div class="stat"><b id="effortCount">۰</b><small>کارت تلاش دریافت‌شده</small></div>
 <div class="stat"><b id="certificateCount">۰</b><small>لوح تقدیر من</small></div>
 </section>
+<h2 class="section-title">کارنامه آزمون‌های من</h2>
+<section class="lessons" id="examReport"><div class="empty">در حال دریافت کارنامه آزمون‌ها...</div></section>
 </main>
 <script>
 const SUPABASE_URL="https://rdsermutogewhcdsyoon.supabase.co";
@@ -113,6 +115,32 @@ const SUPABASE_KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
   const {count:certs,error:certError}=await client.from("ka_effort_certificates").select("id",{count:"exact",head:true}).eq("student_id",session.user.id);
   if(!effortError)document.getElementById("effortCount").textContent=efforts??0;
   if(!certError)document.getElementById("certificateCount").textContent=certs??0;
+  const reportBox=document.getElementById("examReport");
+  const {data:examHistory,error:historyError}=await client.rpc("ka_student_exam_history_v2");
+  reportBox.innerHTML="";
+  if(historyError){
+   const empty=document.createElement("div");empty.className="empty";empty.textContent="دریافت کارنامه آزمون‌ها فعلاً ممکن نیست.";reportBox.append(empty);
+  }else if(!examHistory?.length){
+   const empty=document.createElement("div");empty.className="empty";empty.textContent="هنوز آزمون ثبت‌شده‌ای در کارنامه‌ات وجود ندارد. بعد از شرکت در آزمون، نتیجه اینجا نمایش داده می‌شود.";reportBox.append(empty);
+  }else{
+   const graded=examHistory.filter(x=>x.status==="graded"&&x.score!==null&&Number(x.max_score)>0);
+   const pending=examHistory.filter(x=>x.status!=="graded").length;
+   const average=graded.length?graded.reduce((sum,x)=>sum+(Number(x.score)/Number(x.max_score))*100,0)/graded.length:null;
+   const summary=document.createElement("div");summary.className="cards";
+   [[String(examHistory.length),"آزمون‌های ثبت‌شده"],[String(graded.length),"آزمون‌های تصحیح‌شده"],[pending+"","در انتظار تصحیح"],[average===null?"—":average.toFixed(1)+"٪","میانگین درصد آزمون‌ها"]].forEach(([value,label])=>{
+    const card=document.createElement("div");card.className="stat";const strong=document.createElement("b");strong.textContent=value;const small=document.createElement("small");small.textContent=label;card.append(strong,small);summary.append(card);
+   });
+   reportBox.append(summary);
+   examHistory.slice(0,8).forEach(item=>{
+    const card=document.createElement("article");card.className="lesson";
+    const title=document.createElement("h3");title.textContent=item.exam_title||"آزمون";
+    const meta=document.createElement("p");meta.textContent="وضعیت: "+(item.status==="graded"?"تصحیح‌شده":"ثبت‌شده · در انتظار تصحیح")+" · "+(item.submitted_at?new Date(item.submitted_at).toLocaleString("fa-IR"):"—");
+    const score=document.createElement("p");score.textContent=item.status==="graded"&&item.score!==null?"نمره: "+item.score+" از "+item.max_score+(item.evaluation?" · "+item.evaluation:""):"نمره پس از تصحیح معلم نمایش داده می‌شود.";
+    card.append(title,meta,score);
+    if(item.feedback){const feedback=document.createElement("p");feedback.textContent="بازخورد معلم: "+item.feedback;card.append(feedback);}
+    reportBox.append(card);
+   });
+  }
  }catch(e){document.body.classList.add("ready");say(e.message||"خطا در بارگذاری پنل دانش‌آموز.") }
 })();
 document.getElementById("askForm").addEventListener("submit",async(e)=>{
