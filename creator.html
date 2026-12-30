@@ -538,11 +538,29 @@ window.loadRewardsOverview=loadRewardsOverview;
     const {data:{session},error:sessionError}=await client.auth.getSession();
     if(sessionError || !session){
       document.body.classList.add("auth-ready");
-      const box=document.createElement("div");
-      box.id="creatorAuthError";box.dir="rtl";
-      box.style.cssText="position:fixed;z-index:999999;inset:18px 18px auto;background:#3a2025;color:#ffc1c7;border:1px solid #8a414b;border-radius:12px;padding:18px;font:14px/2 Tahoma;box-shadow:0 12px 35px #0008";
-      box.textContent="پنل سازنده باز شد، اما نشست ورود در این صفحه پیدا نشد. "+(sessionError?.message||"نشست ذخیره‌شده در مرورگر در دسترس نیست.")+" — لطفاً همین پیام را برای پشتیبانی بفرست.";
+      document.querySelector(".shell")?.remove();
+      const box=document.createElement("main");
+      box.dir="rtl";
+      box.style.cssText="min-height:100vh;display:grid;place-items:center;padding:22px;background:#080d17;color:#f4f6fa;font-family:Vazirmatn,Tahoma,sans-serif";
+      box.innerHTML='<form id="creatorEmergencyLogin" style="width:min(430px,100%);padding:28px;border:1px solid #92763e;border-radius:18px;background:#111b2b;box-shadow:0 18px 50px #0008"><h1 style="margin:0 0 8px;color:#e7bd5b;font-size:23px">ورود سازنده</h1><p style="color:#b9c5d6;font-size:12px;line-height:2;margin:0 0 20px">برای مدیریت و خاموش‌کردن حالت اضطراری، با حساب اصلی Creator وارد شو.</p><label style="display:block;font-size:12px;margin-bottom:7px">ایمیل حساب Creator</label><input id="creatorLoginEmail" type="email" autocomplete="username" required style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:14px;border-radius:9px;border:1px solid #2a3951;background:#0c1421;color:#fff;font:inherit"><label style="display:block;font-size:12px;margin-bottom:7px">رمز عبور</label><input id="creatorLoginPassword" type="password" autocomplete="current-password" required style="width:100%;box-sizing:border-box;padding:12px;margin-bottom:16px;border-radius:9px;border:1px solid #2a3951;background:#0c1421;color:#fff;font:inherit"><button id="creatorLoginSubmit" type="submit" style="width:100%;padding:12px;border:0;border-radius:9px;background:#e7bd5b;color:#172033;font:700 13px Vazirmatn,Tahoma,sans-serif;cursor:pointer">ورود و بازکردن تنظیمات اضطراری</button><p id="creatorLoginStatus" role="status" style="font-size:12px;line-height:2;color:#e7bd5b;margin:14px 0 0"></p></form>';
       document.body.appendChild(box);
+      document.getElementById("creatorEmergencyLogin").addEventListener("submit",async event=>{
+        event.preventDefault();
+        const submit=document.getElementById("creatorLoginSubmit");
+        const status=document.getElementById("creatorLoginStatus");
+        submit.disabled=true;submit.textContent="در حال بررسی...";
+        status.textContent="";
+        const email=document.getElementById("creatorLoginEmail").value.trim();
+        const password=document.getElementById("creatorLoginPassword").value;
+        const {data,error}=await client.auth.signInWithPassword({email,password});
+        if(error || !data?.session){
+          status.textContent="ورود انجام نشد: "+(error?.message||"اطلاعات ورود بررسی نشد.");
+          submit.disabled=false;submit.textContent="ورود و بازکردن تنظیمات اضطراری";
+          return;
+        }
+        status.textContent="ورود انجام شد؛ در حال بازکردن تنظیمات...";
+        location.replace("./creator.html#emergency");
+      });
       return;
     }
     const {data:profile,error}=await client.from("ka_profiles")
