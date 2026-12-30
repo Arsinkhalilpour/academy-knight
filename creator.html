@@ -48,8 +48,19 @@
 <input id="creatorAnnouncementsEverywhere" type="checkbox" style="width:19px;height:19px;accent-color:#e7bd5b">
 <strong>نمایش اعلان‌ها در همه‌جای سایت</strong>
 </label>
-<p class="help" style="margin:8px 0 0">روشن: اعلان‌های فعال در صفحهٔ اصلی و همهٔ صفحه‌های قابل‌دسترسی نمایش داده می‌شوند. خاموش: فقط اعضای واردشده و تأییدشده داخل پنل‌ها آن‌ها را می‌بینند.</p>
+<p class="help" style="margin:8px 0 0">روشن: اعلان‌های فعال در صفحهٔ اصلی و همهٔ صفحه‌های قابل‌دسترسی نمایش داده می‌شوند. خاموش: فقط نقش‌های انتخاب‌شده در پنل‌هایشان اعلان را می‌بینند.</p>
 <p class="help" id="creatorAnnouncementVisibilityStatus">در حال دریافت تنظیمات نمایش...</p>
+<div style="margin-top:14px;padding-top:12px;border-top:1px solid #ffffff24">
+<strong style="display:block;margin-bottom:10px">تنظیمات پیشرفته — انتخاب مخاطبان اعلان</strong>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+<label style="display:flex;align-items:center;gap:8px"><input id="creatorAnnAudienceAdmin" type="checkbox" style="accent-color:#e7bd5b"> مدیران</label>
+<label style="display:flex;align-items:center;gap:8px"><input id="creatorAnnAudienceTeacher" type="checkbox" style="accent-color:#e7bd5b"> معلمان</label>
+<label style="display:flex;align-items:center;gap:8px"><input id="creatorAnnAudienceStudent" type="checkbox" style="accent-color:#e7bd5b"> دانش‌آموزان</label>
+</div>
+<button class="btn gold" id="creatorAnnAudienceSave" type="button" style="margin-top:12px">ذخیره مخاطبان</button>
+<p class="help" id="creatorAnnAudienceStatus">مخاطبان انتخاب‌شده را مشخص کن و ذخیره را بزن.</p>
+<p class="help">اگر نمایش سراسری روشن باشد، اعلان برای همهٔ بازدیدکنندگان هم قابل مشاهده است و این انتخاب نقش‌ها محدودیتی ایجاد نمی‌کند.</p>
+</div>
 </div>
 <p class="help" id="creatorAnnouncementStatus">اعلان فعال برای کاربران تأییدشده قابل مشاهده خواهد بود.</p></div><div class="box table-wrap" style="margin-top:14px"><table class="table"><thead><tr><th>عنوان</th><th>متن</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="creatorAnnouncementsRows"><tr><td colspan="4" class="empty">هنوز اعلانی ثبت نشده است.</td></tr></tbody></table></div></section>
 <section id="features" class="section"><div class="section-title"><div><h2>کلیدهای قابلیت‌ها</h2><p>روشن یا خاموش کردن ماژول‌های منتخب آکادمی</p></div><button class="btn gold" id="refreshCreatorFeatures">به‌روزرسانی</button></div><div class="notice">وضعیت این کلیدها در پایگاه داده ذخیره می‌شود و پس از تازه‌سازی صفحات، دسترسی به ماژول‌های مربوط کنترل می‌شود.</div><div class="box table-wrap"><table class="table"><thead><tr><th>قابلیت</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="creatorFeaturesRows"><tr><td colspan="3" class="empty">در حال دریافت تنظیمات...</td></tr></tbody></table></div></section>
@@ -398,16 +409,30 @@ async function loadCreatorAnnouncements(){
  const body=document.getElementById("creatorAnnouncementsRows");if(!body||!window.kaSupabase)return;body.innerHTML='<tr><td colspan="4" class="empty">در حال دریافت...</td></tr>';
  const [listResult,settingsResult]=await Promise.all([
   window.kaSupabase.rpc("ka_creator_list_announcements"),
-  window.kaSupabase.from("ka_creator_system_settings").select("announcements_global_visible").eq("id",true).maybeSingle()
+  window.kaSupabase.from("ka_creator_system_settings").select("announcements_global_visible,announcements_show_admin,announcements_show_teacher,announcements_show_student").eq("id",true).maybeSingle()
  ]);
  if(listResult.error){body.innerHTML='<tr><td colspan="4" class="empty">خطا: '+listResult.error.message+'</td></tr>';return;}
  const visibility=document.getElementById("creatorAnnouncementsEverywhere"),visibilityStatus=document.getElementById("creatorAnnouncementVisibilityStatus");
  if(settingsResult.error){if(visibilityStatus)visibilityStatus.textContent="خطا در دریافت تنظیمات: "+settingsResult.error.message;}
- else if(visibility){visibility.checked=settingsResult.data?.announcements_global_visible===true;if(visibilityStatus)visibilityStatus.textContent=visibility.checked?"نمایش سراسری روشن است.":"نمایش سراسری خاموش است.";}
+ else if(visibility){visibility.checked=settingsResult.data?.announcements_global_visible===true;if(visibilityStatus)visibilityStatus.textContent=visibility.checked?"نمایش سراسری روشن است.":"نمایش سراسری خاموش است.";
+  const a=settingsResult.data||{};
+  const admin=document.getElementById("creatorAnnAudienceAdmin"),teacher=document.getElementById("creatorAnnAudienceTeacher"),student=document.getElementById("creatorAnnAudienceStudent");
+  if(admin)admin.checked=a.announcements_show_admin!==false;
+  if(teacher)teacher.checked=a.announcements_show_teacher!==false;
+  if(student)student.checked=a.announcements_show_student!==false;
+ }
  body.innerHTML="";(listResult.data||[]).forEach(x=>{const tr=document.createElement("tr");[x.title,x.body,x.active?"فعال":"مخفی"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});const td=document.createElement("td"),b=document.createElement("button");b.className="btn";b.textContent=x.active?"مخفی‌کردن":"فعال‌کردن";b.onclick=async()=>{b.disabled=true;const {error}=await window.kaSupabase.rpc("ka_creator_set_announcement_active",{p_id:x.id,p_active:!x.active});if(error)alert(error.message);await loadCreatorAnnouncements();};td.append(b);tr.append(td);body.append(tr);});
  if(!body.children.length)body.innerHTML='<tr><td colspan="4" class="empty">هنوز اعلانی ثبت نشده است.</td></tr>';
 }
 document.getElementById("refreshCreatorAnnouncements")?.addEventListener("click",loadCreatorAnnouncements);
+document.getElementById("creatorAnnAudienceSave")?.addEventListener("click",async()=>{
+ const button=document.getElementById("creatorAnnAudienceSave"),status=document.getElementById("creatorAnnAudienceStatus");
+ const admin=document.getElementById("creatorAnnAudienceAdmin"),teacher=document.getElementById("creatorAnnAudienceTeacher"),student=document.getElementById("creatorAnnAudienceStudent");
+ button.disabled=true;if(status)status.textContent="در حال ذخیره مخاطبان...";
+ const {error}=await window.kaSupabase.rpc("ka_creator_set_announcement_audience",{p_admin:!!admin?.checked,p_teacher:!!teacher?.checked,p_student:!!student?.checked});
+ if(status)status.textContent=error?"ذخیره انجام نشد: "+error.message:"مخاطبان اعلان با موفقیت ذخیره شدند.";
+ button.disabled=false;
+});
 document.getElementById("creatorAnnouncementsEverywhere")?.addEventListener("change",async e=>{
  const toggle=e.currentTarget,status=document.getElementById("creatorAnnouncementVisibilityStatus"),previous=!toggle.checked;
  toggle.disabled=true;if(status)status.textContent="در حال ذخیره تنظیمات...";
