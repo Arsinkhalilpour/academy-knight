@@ -84,7 +84,7 @@ window.addEventListener("error",function(event){
 <script>
 window.__creatorScriptStarted=true;
 const titles={overview:"داشبورد Creator",students:"مدیریت دانش‌آموزان",teachers:"مدیریت معلمان",managers:"مدیریت مدیران",activity:"گزارش فعالیت دانش‌آموزان",content:"درس‌ها و محتوای آموزشی",rewards:"کارت‌های تلاش و لوح تقدیر",settings:"تنظیمات آکادمی",accounts:"کنترل دسترسی حساب‌ها",groups:"گروه‌های کلاسی",examsControl:"کنترل آزمون‌ها",announcements:"اعلان سراسری",features:"کلیدهای قابلیت‌ها",emergency:"حالت اضطراری",monitor:"مانیتور زنده",permissions:"سطوح دسترسی مدیران",audit:"گزارش امنیتی",backup:"پشتیبان‌گیری"};
-function show(id){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.target===id));document.getElementById("heading").textContent=titles[id]||titles.overview;window.scrollTo({top:0,behavior:"smooth"});if(id==="activity"&&window.kaSupabase)loadStudentActivity();if(id==="rewards"&&window.kaSupabase)loadRewardsOverview();if(id==="accounts"&&window.kaSupabase)loadCreatorAccounts();if(id==="groups"&&window.kaSupabase)loadCreatorGroups();if(id==="examsControl"&&window.kaSupabase)loadCreatorExams();if(id==="announcements"&&window.kaSupabase)loadCreatorAnnouncements();if(id==="features"&&window.kaSupabase)loadCreatorFeatures();if(id==="emergency"&&window.kaSupabase)loadCreatorEmergency();if(id==="monitor"&&window.kaSupabase)loadCreatorMonitor();if(id==="permissions"&&window.kaSupabase)loadCreatorManagerPermissions();if(id==="audit"&&window.kaSupabase)loadCreatorAudit();}
+function show(id,loadEmergency=true){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.target===id));document.getElementById("heading").textContent=titles[id]||titles.overview;window.scrollTo({top:0,behavior:"smooth"});if(id==="activity"&&window.kaSupabase)loadStudentActivity();if(id==="rewards"&&window.kaSupabase)loadRewardsOverview();if(id==="accounts"&&window.kaSupabase)loadCreatorAccounts();if(id==="groups"&&window.kaSupabase)loadCreatorGroups();if(id==="examsControl"&&window.kaSupabase)loadCreatorExams();if(id==="announcements"&&window.kaSupabase)loadCreatorAnnouncements();if(id==="features"&&window.kaSupabase)loadCreatorFeatures();if(id==="emergency"&&loadEmergency&&window.kaSupabase)loadCreatorEmergency();if(id==="monitor"&&window.kaSupabase)loadCreatorMonitor();if(id==="permissions"&&window.kaSupabase)loadCreatorManagerPermissions();if(id==="audit"&&window.kaSupabase)loadCreatorAudit();}
 document.querySelectorAll(".menu button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.target)));
 document.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.jump)));
 
@@ -422,23 +422,43 @@ async function loadEmergencyHistory(){
  if(!body.children.length)body.innerHTML='<tr><td colspan="4" class="empty">هنوز رویدادی ثبت نشده است.</td></tr>';
 }
 async function loadCreatorEmergency(){
- const status=document.getElementById("emergencyStatus");if(!window.kaSupabase)return;
- const {data,error}=await window.kaSupabase.from("ka_creator_system_settings").select("emergency_mode,emergency_message,updated_at").eq("id",true).maybeSingle();
- if(error){status.textContent="دریافت وضعیت ناموفق بود: "+error.message;return;}
- document.getElementById("emergencyMessage").value=data?.emergency_message||"";
- updateEmergencyPreview();
- status.textContent=data?.emergency_mode?"🚨 حالت اضطراری فعال است؛ سایت برای همه کاربران به‌جز Creator بسته است.":"حالت اضطراری خاموش است؛ سایت در دسترس کاربران است.";
- await loadEmergencyHistory();
+ const status=document.getElementById("emergencyStatus");
+ if(!status||!window.kaSupabase)return;
+ status.textContent="در حال دریافت وضعیت اضطراری...";
+ try{
+  const {data,error}=await window.kaSupabase.from("ka_creator_system_settings")
+   .select("emergency_mode,emergency_message,updated_at").eq("id",true).maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error("رکورد تنظیمات اضطراری در پایگاه داده پیدا نشد.");
+  const messageField=document.getElementById("emergencyMessage");
+  if(messageField)messageField.value=data.emergency_message||"";
+  updateEmergencyPreview();
+  status.textContent=data.emergency_mode
+   ?"🚨 حالت اضطراری فعال است؛ سایت برای همه کاربران به‌جز Creator بسته است."
+   :"حالت اضطراری خاموش است؛ سایت در دسترس کاربران است.";
+  await loadEmergencyHistory();
+ }catch(error){
+  status.textContent="دریافت وضعیت اضطراری ناموفق بود: "+(error?.message||"خطای نامشخص");
+ }
 }
 async function setEmergency(enabled){
- const status=document.getElementById("emergencyStatus"),message=document.getElementById("emergencyMessage").value.trim();
+ const status=document.getElementById("emergencyStatus");
+ const message=document.getElementById("emergencyMessage")?.value.trim()||"";
+ if(!status||!window.kaSupabase){if(status)status.textContent="اتصال پایگاه داده آماده نیست.";return;}
  if(enabled&&!message){status.textContent="قبل از فعال‌سازی، توضیحات صفحه اضطراری را بنویس.";return;}
- const buttons=[document.getElementById("enableEmergency"),document.getElementById("disableEmergency")];buttons.forEach(b=>b.disabled=true);
- const {error}=await window.kaSupabase.rpc("ka_creator_set_emergency",{p_enabled:enabled,p_message:message||null});
- if(error)status.textContent="ذخیره انجام نشد: "+error.message;
- else{status.textContent=enabled?"حالت اضطراری فعال شد. کاربران دیگر فقط صفحه توقف را می‌بینند.":"سایت بازگشایی شد.";await loadCreatorEmergency();}
- buttons.forEach(b=>b.disabled=false);
-}
+ const buttons=[document.getElementById("enableEmergency"),document.getElementById("disableEmergency")].filter(Boolean);
+ buttons.forEach(button=>button.disabled=true);
+ status.textContent=enabled?"در حال فعال‌سازی حالت اضطراری...":"در حال بازگشایی سایت...";
+ try{
+  const {error}=await window.kaSupabase.rpc("ka_creator_set_emergency",{p_enabled:enabled,p_message:message||null});
+  if(error)throw error;
+  status.textContent=enabled?"حالت اضطراری فعال شد. کاربران دیگر فقط صفحه توقف را می‌بینند.":"سایت بازگشایی شد.";
+  await loadCreatorEmergency();
+ }catch(error){
+  status.textContent="عملیات انجام نشد: "+(error?.message||"خطای نامشخص");
+ }finally{
+  buttons.forEach(button=>button.disabled=false);
+ }
 document.getElementById("emergencyMessage")?.addEventListener("input",updateEmergencyPreview);
 document.getElementById("emergencyPreset")?.addEventListener("change",event=>{if(event.target.value){document.getElementById("emergencyMessage").value=event.target.value;updateEmergencyPreview();}});
 document.getElementById("refreshEmergencyHistory")?.addEventListener("click",loadEmergencyHistory);
@@ -519,8 +539,8 @@ window.loadRewardsOverview=loadRewardsOverview;
   const SUPABASE_URL="https://rdsermutogewhcdsyoon.supabase.co";
   const SUPABASE_KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
   const requiredRole="creator";
-  if(window.__creatorScriptReady!==true)throw new Error("اسکریپت اصلی داشبورد کامل اجرا نشده است؛ خطای بالای صفحه را بررسی کن.");
   try {
+    if(window.__creatorScriptReady!==true)throw new Error("اسکریپت اصلی داشبورد کامل اجرا نشده است؛ خطای بالای صفحه را بررسی کن.");
     const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
     window.kaSupabase=client;
     document.getElementById("creatorLogout")?.addEventListener("click",async()=>{
@@ -564,7 +584,7 @@ window.loadRewardsOverview=loadRewardsOverview;
             throw new Error("این حساب دسترسی Creator تأییدشده ندارد. فقط حساب اصلی Creator مجاز است.");
           }
           status.textContent="ورود و مجوز تأیید شد؛ در حال بازکردن تنظیمات اضطراری...";
-          location.replace("./creator.html#emergency");
+          location.reload();
         }catch(error){
           status.textContent="خطا: "+(error?.message||"ورود ناموفق بود.");
           submit.disabled=false;submit.textContent="ورود و بازکردن تنظیمات اضطراری";
@@ -587,14 +607,8 @@ window.loadRewardsOverview=loadRewardsOverview;
     if(typeof window.loadCreatorStats!=="function") throw new Error("اسکریپت اصلی داشبورد بارگذاری نشده است؛ صفحه را تازه‌سازی کن و اگر تکرار شد پیام خطا را بفرست.");
     /* Open emergency controls first; unrelated dashboard queries must not block them. */
     if(location.hash==="#emergency"){
-      show("emergency");
-      const emergencyStatus=document.getElementById("emergencyStatus");
-      if(emergencyStatus)emergencyStatus.textContent="ورود تأیید شد؛ در حال دریافت تنظیمات حالت اضطراری...";
-      try{
-        await loadCreatorEmergency();
-      }catch(emergencyError){
-        if(emergencyStatus)emergencyStatus.textContent="پنل باز شد، اما دریافت وضعیت اضطراری ناموفق بود: "+(emergencyError?.message||emergencyError);
-      }
+      show("emergency",false);
+      await loadCreatorEmergency();
       return;
     }
     await window.loadCreatorStats();
