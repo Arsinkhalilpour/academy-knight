@@ -18,7 +18,7 @@
   await loadSdk();
   const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
   const [settingsResult,sessionResult]=await Promise.all([
-   client.from("ka_creator_system_settings").select("emergency_mode,emergency_message").eq("id",true).maybeSingle(),
+   client.from("ka_creator_system_settings").select("emergency_mode,emergency_message,announcements_global_visible").eq("id",true).maybeSingle(),
    client.auth.getSession()
   ]);
   if(settingsResult.error)throw settingsResult.error;
@@ -58,8 +58,8 @@
    const creatorButton=document.createElement("button");creatorButton.type="button";creatorButton.textContent="ورود سازنده";creatorButton.style.cssText="display:block;margin:22px auto 0;padding:11px 22px;border:1px solid #e7bd5b;border-radius:10px;background:#e7bd5b;color:#172033;font:inherit;font-weight:700;cursor:pointer";creatorButton.addEventListener("click",()=>{window.location.assign("./creator.html#emergency");});panel.append(title,message,creatorButton);document.body.append(panel);revealPage();return;
   }
   revealPage();
+  if(systemSettings?.announcements_global_visible===true||(session&&profile?.approved===true))renderAnnouncements();
   if(!session||!profile?.approved)return;
-  renderAnnouncements();
   const {data:flags,error:flagError}=await client.from("ka_creator_feature_flags").select("feature_key,enabled");
   if(flagError)return;
   const enabled=Object.fromEntries((flags||[]).map(x=>[x.feature_key,x.enabled]));
