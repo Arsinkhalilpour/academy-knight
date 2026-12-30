@@ -299,8 +299,12 @@ document.getElementById("login").addEventListener("submit",async e=>{
    showStatus("این حساب اجازه ورود به پنل‌ها را ندارد.",true);
    return;
   }
-  showStatus("ورود موفق بود؛ در حال نمایش صفحه معرفی آکادمی...");
-  window.location.assign("./index.html");
+  const destination=destinations[approvedProfile.role];
+  const {data:chatProfile,error:chatError}=await client.from("ka_chat_profiles").select("display_name,username,bio,avatar_url").eq("user_id",data.user.id).maybeSingle();
+  if(chatError)throw chatError;
+  const complete=!!(chatProfile&&chatProfile.display_name?.trim()&&chatProfile.username?.trim()&&chatProfile.bio?.trim()&&chatProfile.avatar_url?.trim());
+  showStatus("ورود موفق بود؛ در حال انتقال به پنل...");
+  window.location.assign(complete?destination:"complete-profile.html?next="+encodeURIComponent(destination));
  }catch(error){showStatus(friendlyError(error),true);}
  finally{button.disabled=false;button.textContent="ورود به آکادمی";}
 });
