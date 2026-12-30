@@ -69,7 +69,7 @@ async function loadApprovedUsers(){
  const body=document.getElementById("approvedUsers");
  if(!body || !window.kaSupabase)return;
  body.innerHTML='<tr><td colspan="5" class="empty">در حال دریافت کاربران...</td></tr>';
- const {data,error}=await window.kaSupabase.rpc("ka_creator_list_accounts_v1");
+ const {data,error}=await window.kaSupabase.rpc("ka_creator_list_users_v2");
  if(error){body.innerHTML='<tr><td colspan="5" class="empty">خطا: '+error.message+'</td></tr>';return;}
  if(!data || !data.length){body.innerHTML='<tr><td colspan="5" class="empty">کاربر تأییدشده‌ای پیدا نشد.</td></tr>';return;}
  body.innerHTML="";
@@ -312,7 +312,7 @@ document.getElementById("creatorLessonForm")?.addEventListener("submit",async ev
 async function loadCreatorAccounts(){
  const body=document.getElementById("creatorAccountsRows");if(!body||!window.kaSupabase)return;
  body.innerHTML='<tr><td colspan="5" class="empty">در حال دریافت...</td></tr>';
- const {data,error}=await window.kaSupabase.rpc("ka_creator_list_users_v2");
+ const {data,error}=await window.kaSupabase.rpc("ka_creator_list_accounts_v1");
  if(error){body.innerHTML='<tr><td colspan="5" class="empty">خطا: '+error.message+'</td></tr>';return;}
  body.innerHTML="";
  (data||[]).filter(x=>x.role!=="creator").forEach(x=>{
