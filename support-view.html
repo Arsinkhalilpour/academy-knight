@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1422">
+<title>نمای پشتیبانی فقط‌خواندنی | آکادمی شوالیه</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1422;color:#f4f6fa;font-family:Vazirmatn,Tahoma,sans-serif}.wrap{width:min(1050px,calc(100% - 28px));margin:28px auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.top h1{font-size:22px;margin:0}.muted{color:#a9b7ca;font-size:12px;line-height:2}.btn{border:1px solid #394b65;background:#1b2b43;color:#fff;border-radius:10px;padding:10px 14px;font:inherit;font-size:12px;cursor:pointer;text-decoration:none}.btn.gold{background:#e7bd5b;border-color:#e7bd5b;color:#1b1a14;font-weight:800}.btn:disabled{opacity:.55;cursor:wait}.notice{margin:18px 0;padding:14px 16px;border:1px solid #8b713e;background:#2b2519;border-radius:13px;color:#f2dda8;font-size:12px;line-height:2}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}.card{background:#121f31;border:1px solid #2a3b54;border-radius:14px;padding:16px;min-width:0}.card small{display:block;color:#9eabc0;font-size:11px}.card strong{display:block;margin-top:8px;font-size:16px;overflow-wrap:anywhere}.section{margin-top:16px;padding:18px;background:#121f31;border:1px solid #2a3b54;border-radius:14px}.section h2{font-size:15px;margin:0 0 12px}.modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.module{padding:13px;border-radius:11px;background:#192a40;border:1px solid #30435d;font-size:12px}.module small{display:block;color:#a9b7ca;margin-top:5px;line-height:1.8}.status{min-height:25px;margin:12px 0;color:#e7bd5b;font-size:12px;line-height:2}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#243a34;color:#a9f0ce;font-size:10px}.footer{padding:24px 0;text-align:center;color:#75849a;font-size:10px}
+@media(max-width:650px){.wrap{margin:16px auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.modules{grid-template-columns:1fr}.top h1{font-size:18px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top">
+  <div><div class="muted">KNIGHT ACADEMY · SUPPORT CONSOLE</div><h1>نمای پشتیبانی فقط‌خواندنی</h1></div>
+  <a class="btn" href="./creator.html#supportAccess">بازگشت به پنل سازنده</a>
+</header>
+<div class="notice">این صفحه ورود به حساب کاربر نیست؛ یک نمای تشخیصی محدود است. فقط اطلاعات پایه حساب و وضعیت حضور نمایش داده می‌شود. رمز عبور، پیام‌های خصوصی، یادداشت‌ها، فایل‌های خصوصی و تاریخچه گفت‌وگوها در دسترس نیستند. کاربر هنگام فعال بودن جلسه، پیام اطلاع‌رسانی داخل پنل خود می‌بیند.</div>
+<div id="status" class="status" role="status">در حال بررسی جلسه پشتیبانی…</div>
+<section id="profile" hidden>
+  <div class="grid">
+    <article class="card"><small>نام حساب</small><strong id="fullName">—</strong></article>
+    <article class="card"><small>نقش</small><strong id="role">—</strong></article>
+    <article class="card"><small>وضعیت حساب</small><strong id="approved">—</strong></article>
+    <article class="card"><small>تاریخ ایجاد حساب</small><strong id="createdAt">—</strong></article>
+    <article class="card"><small>آخرین حضور ثبت‌شده</small><strong id="lastSeen">—</strong></article>
+    <article class="card"><small>آخرین صفحه ثبت‌شده</small><strong id="currentPage">—</strong></article>
+  </div>
+  <section class="section">
+    <h2>ساختار پنل این نقش <span class="pill">فقط‌خواندنی</span></h2>
+    <div id="modules" class="modules"></div>
+    <p class="muted">این بخش ساختار و بخش‌های معمول پنل را نشان می‌دهد؛ محتوای شخصی کاربر بارگذاری نشده است.</p>
+  </section>
+  <section class="section">
+    <h2>جزئیات جلسه</h2>
+    <p class="muted" id="sessionDetails"></p>
+    <div class="actions">
+      <button class="btn gold" id="endSession" type="button">پایان جلسه پشتیبانی</button>
+      <a class="btn" href="./creator.html#supportAccess">بازگشت</a>
+    </div>
+  </section>
+</section>
+<div class="footer">KNIGHT ACADEMY · READ-ONLY SUPPORT</div>
+</main>
+<script>
+(async function(){
+  const URL="https://rdsermutogewhcdsyoon.supabase.co";
+  const KEY="sb_publishable_kybJ2B2KoT2fScPaz6xRQ_eBOSwiqi";
+  const status=document.getElementById("status");
+  const sessionId=new URLSearchParams(location.search).get("session");
+  const client=window.supabase.createClient(URL,KEY);
+  const labels={student:"دانش‌آموز",teacher:"معلم",admin:"مدیر",creator:"Creator"};
+  const modules={
+    student:[["درس‌ها و آموزش‌ها","فهرست درس‌های منتشرشده"],["فایل‌های آموزشی","منابع درسی آکادمی"],["آزمون‌ها","بخش آزمون‌های آموزشی"],["پیشرفت و پاداش","نمای کلی پیشرفت و کارت‌ها"],["معلم هوشمند","ابزار یادگیری هوشمند"],["پیام‌رسان","ابزار ارتباطی؛ محتوای پیام‌ها پنهان است"]],
+    teacher:[["مدیریت درس‌ها","ساخت و انتشار محتوای آموزشی"],["بارگذاری فایل","فایل‌های آموزشی معلم"],["آزمون و تصحیح","مدیریت آزمون‌ها"],["کارت‌های تلاش","ابزار تشویق دانش‌آموزان"],["گروه‌های کلاسی","مدیریت کلاس‌ها"],["پیام‌رسان","ابزار ارتباطی؛ محتوای پیام‌ها پنهان است"]],
+    admin:[["داشبورد مدیریتی","آمار کلی آکادمی"],["مدیریت کاربران","ابزارهای نقش و دسترسی"],["محتوای آموزشی","درس‌ها و فایل‌ها"],["پاداش‌ها","مدیریت کارت‌های تلاش"],["گروه‌های کلاسی","مدیریت گروه‌ها"],["گزارش‌ها","گزارش‌های مدیریتی"]],
+    creator:[["مرکز فرماندهی","نمای کلی آکادمی"],["مدیریت کاربران","کنترل حساب‌ها و نقش‌ها"],["تنظیمات و قابلیت‌ها","پیکربندی آکادمی"],["گزارش امنیتی","گزارش‌های مدیریتی"]]
+  };
+  const fmt=value=>value?new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(value)):"ثبت نشده";
+  function set(id,value){document.getElementById(id).textContent=value==null||value===""?"—":String(value);}
+  if(!sessionId){status.textContent="شناسه جلسه وجود ندارد. از پنل سازنده دوباره جلسه را شروع کن.";return;}
+  try{
+    const {data:{session},error:authError}=await client.auth.getSession();
+    if(authError)throw authError;
+    if(!session){location.replace("./index.html?auth=required");return;}
+    const {data,error}=await client.rpc("ka_creator_support_snapshot",{p_session_id:sessionId});
+    if(error)throw error;
+    if(!data)throw new Error("اطلاعات نمای پشتیبانی دریافت نشد.");
+    set("fullName",data.full_name);
+    set("role",labels[data.role]||data.role);
+    set("approved",data.approved===true?"تأییدشده":"تأییدنشده");
+    set("createdAt",fmt(data.created_at));
+    set("lastSeen",fmt(data.last_seen));
+    set("currentPage",data.current_page||"نامشخص");
+    set("sessionDetails","شروع جلسه: "+fmt(data.started_at)+" · سازنده: "+(data.creator_name||"سازنده آکادمی")+" · شناسه جلسه: "+data.session_id);
+    const list=document.getElementById("modules");
+    (modules[data.role]||[]).forEach(([title,desc])=>{const item=document.createElement("article");item.className="module";const strong=document.createElement("b");strong.textContent=title;const small=document.createElement("small");small.textContent=desc;item.append(strong,small);list.append(item);});
+    document.getElementById("profile").hidden=false;
+    status.textContent="جلسه معتبر است؛ نمای تشخیصی فقط‌خواندنی بارگذاری شد.";
+    document.getElementById("endSession").addEventListener("click",async()=>{
+      const button=document.getElementById("endSession");button.disabled=true;status.textContent="در حال پایان جلسه…";
+      const {error}=await client.from("ka_support_sessions").update({status:"ended",ended_at:new Date().toISOString()}).eq("id",sessionId).eq("status","active");
+      if(error){status.textContent="پایان جلسه انجام نشد: "+error.message;button.disabled=false;return;}
+      status.textContent="جلسه پایان یافت. پیام پشتیبانی دیگر فعال نیست.";
+      button.textContent="جلسه پایان‌یافته است";
+      setTimeout(()=>location.href="./creator.html#supportAccess",700);
+    });
+  }catch(error){
+    status.textContent="نمای پشتیبانی باز نشد: "+(error.message||"خطای نامشخص")+" — ممکن است جلسه پایان یافته یا دسترسی معتبر نباشد.";
+  }
+})();
+</script>
+</body>
+</html>
