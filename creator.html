@@ -563,6 +563,7 @@ window.loadRewardsOverview=loadRewardsOverview;
     await window.loadApprovedUsers();
     await window.loadActivityStudents();
     if(document.getElementById("activity")?.classList.contains("active"))await window.loadStudentActivity();
+    if(location.hash==="#emergency"){show("emergency");await loadCreatorEmergency();}
   } catch(e) {
     console.error("Creator authentication check failed:",e);
     document.body.classList.add("auth-ready");
