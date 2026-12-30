@@ -1,0 +1,51 @@
+/* Knight Academy V2 — light luxury visual system */
+:root{
+ --knight-ink:#17243b;--knight-navy:#101a2d;--knight-navy-2:#1b2b46;
+ --knight-gold:#c99b3d;--knight-gold-light:#f4e5bf;
+ --knight-paper:#f6f8fc;--knight-white:#fff;--knight-ice:#eaf1fb;
+ --knight-line:#e2e8f1;--knight-muted:#68778d;
+ --knight-shadow:0 14px 36px rgba(20,35,60,.08);
+}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 8% 0%,rgba(228,237,251,.75),transparent 34%),var(--knight-paper)!important;color:var(--knight-ink)!important}
+a{transition:color .18s ease,background .18s ease,border-color .18s ease,transform .18s ease}
+button,.submit{transition:all .18s ease}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid rgba(201,155,61,.34);outline-offset:2px}
+input,textarea,select{border-color:var(--knight-line)!important;border-radius:12px!important}
+input:focus,textarea:focus,select:focus{border-color:var(--knight-gold)!important;box-shadow:0 0 0 3px rgba(201,155,61,.13)!important}
+.card,.section,.subject,.lesson,.empty,.feature,.path-card,.value-item,.step,.form,.about,.note,.tile,.panel,.box,.tool-card{
+ border-color:var(--knight-line)!important;box-shadow:var(--knight-shadow)
+}
+header,.topbar{border-color:var(--knight-line)!important}
+.brand,.logo,.mark,.emblem{letter-spacing:0}
+.mark,.emblem{background:linear-gradient(145deg,#fff8e8,#f0dfb8)!important;color:#8a6421!important;border-color:#dfc27e!important;box-shadow:0 7px 18px rgba(160,120,45,.12)}
+.hero,.banner,.quote-band{
+ background:radial-gradient(circle at 90% 0%,rgba(255,255,255,.13),transparent 32%),linear-gradient(115deg,var(--knight-navy),var(--knight-navy-2))!important;
+ color:#fff!important;border:1px solid rgba(201,155,61,.35)!important;box-shadow:0 18px 42px rgba(16,26,45,.15)
+}
+.hero p,.banner p,.quote-band p{color:#e0e7f1!important}
+.gold,.kicker,.sub{color:var(--knight-gold)!important}
+button[type=submit],.submit,.primary,.btn-primary{
+ background:linear-gradient(135deg,#d7b15e,#b8892e)!important;color:#17243b!important;
+ border:1px solid #d8b96f!important;border-radius:12px!important;font-weight:800!important;
+ box-shadow:0 8px 20px rgba(176,133,43,.2)
+}
+button[type=submit]:hover,.submit:hover,.primary:hover,.btn-primary:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.card,.section,.subject,.lesson,.empty,.feature,.path-card,.value-item,.step,.form,.about,.tile,.panel,.box{
+ background:rgba(255,255,255,.94)!important;color:var(--knight-ink)!important;border-radius:17px!important
+}
+.card small,.muted,.user,.brand small{color:var(--knight-muted)!important}
+h1,h2,h3,h4{letter-spacing:-.25px}
+.section-title,.section h2{color:var(--knight-ink)!important}
+.menu button.active,.menu button:hover{background:var(--knight-gold-light)!important;color:#6e501b!important}
+.side{background:linear-gradient(180deg,#111c30,#1b2a43)!important;border-color:#2c3d58!important}
+.side .logo b,.side .menu button{color:#edf2f9}
+.side .logo small,.side .cap{color:#d7b66d!important}
+.notice{background:#fff8e8!important;color:#76591f!important;border-color:#ead8ad!important}
+.role,.user{background:#fff!important;border-color:var(--knight-line)!important}
+.hero .gold{color:#f0d28d!important}
+footer{color:#8793a5}
+@media(max-width:700px){
+ .hero{border-radius:18px!important}
+ .card,.section,.subject,.lesson,.feature,.path-card{border-radius:14px!important}
+}
