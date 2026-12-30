@@ -559,8 +559,8 @@ document.getElementById("startSupportSession")?.addEventListener("click",async()
  button.disabled=true;status.textContent="در حال ثبت جلسه و ارسال اعلان...";
  try{
   const {data:{session},error:sessionError}=await window.kaSupabase.auth.getSession();if(sessionError)throw sessionError;if(!session)throw new Error("نشست Creator پیدا نشد.");
-  const {data:profile,error:profileError}=await window.kaSupabase.from("ka_profiles").select("full_name").eq("id",session.user.id).single();if(profileError)throw profileError;
-  const {error}=await window.kaSupabase.from("ka_support_sessions").insert({creator_id:session.user.id,target_user_id:select.value,creator_name:profile?.full_name||"سازنده آکادمی",status:"active"});
+  const creatorName=session.user.user_metadata?.full_name||session.user.user_metadata?.name||"سازنده آکادمی";
+  const {error}=await window.kaSupabase.from("ka_support_sessions").insert({creator_id:session.user.id,target_user_id:select.value,creator_name:creatorName,status:"active"});
   if(error)throw error;
   status.textContent="جلسه پشتیبانی ثبت شد؛ اعلان برای کاربر انتخاب‌شده نمایش داده می‌شود.";
   await loadSupportSessions();
