@@ -187,7 +187,7 @@
             written.forEach(item=>{const value=Number(item.field.value);if(!Number.isFinite(value)||value<0||value>item.max){item.field.style.borderColor="#ff7777";invalid=true;}else{item.field.style.borderColor="var(--line)";writtenScore+=value;}});
             if(invalid){status.textContent="نمرهٔ هر سؤال باید بین صفر و حداکثر نمرهٔ همان سؤال باشد.";return;}
             save.disabled=true;status.textContent="در حال ثبت تصحیح...";
-            const {error:updateError}=await client.from("ka_exam_attempts").update({score:(Number(attempt.score)||0)+writtenScore,status:"graded",graded_at:new Date().toISOString(),evaluation:evalSelect.value||null,feedback:feedback.value.trim()||"تصحیح پاسخ‌های تشریحی توسط معلم انجام شد."}).eq("id",attempt.id).eq("status","submitted");
+            const {error:updateError}=await client.rpc("ka_exam_grade_attempt_v1",{target_attempt:attempt.id,target_score:(Number(attempt.score)||0)+writtenScore,target_evaluation:evalSelect.value||null,target_feedback:feedback.value.trim()||"تصحیح پاسخ‌های تشریحی توسط معلم انجام شد."});
             if(updateError){status.textContent="ثبت نمره ناموفق بود: "+updateError.message;save.disabled=false;return;}
             status.textContent="نمره ثبت شد. ✅";await loadExamAttempts();
           });
