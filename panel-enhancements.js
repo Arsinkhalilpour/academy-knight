@@ -20,7 +20,7 @@ async function loadSharedSchedule(){
  const list=$("kaSharedScheduleList"),form=$("kaSharedScheduleForm"),status=$("kaSharedScheduleStatus");
  if(!window.supabase?.createClient){list.textContent="اتصال برنامه آکادمی در دسترس نیست.";return;}
  try{
-  const client=window.supabase.createClient("https://rdsermutogewhcdsyoon.supabase.co","sb_publishable_kyb2J2B3KoT2fScPaz6xRQ_eBOSwiqi");
+  const client=window.supabase.createClient("https://rdsermutogewhcdsyoon.supabase.co","sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi");
   const {data:{session}}=await client.auth.getSession();
   if(!session){list.textContent="برای دیدن برنامه‌ها وارد حساب شو.";return;}
   const {data:profile,error:pe}=await client.from("ka_profiles").select("role,approved").eq("id",session.user.id).single();
