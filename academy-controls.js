@@ -28,7 +28,7 @@
    const panel=document.createElement("main");panel.dir="rtl";panel.style.cssText="width:min(620px,100%);text-align:center;padding:34px 24px;border:1px solid #8d713b;border-radius:20px;background:#142238;box-shadow:0 18px 50px #0006";
    const title=document.createElement("h1");title.textContent="حالت اضطراری";title.style.cssText="font-size:28px;margin:0 0 14px;color:#e7bd5b";
    const message=document.createElement("p");message.textContent=systemSettings.emergency_message||"آکادمی موقتاً در حال به‌روزرسانی است. لطفاً بعداً دوباره مراجعه کنید.";message.style.cssText="line-height:2;color:#e0e7f1;margin:0;white-space:pre-wrap";
-   panel.append(title,message);document.body.append(panel);revealPage();return;
+   const creatorButton=document.createElement("button");creatorButton.type="button";creatorButton.textContent="ورود سازنده";creatorButton.style.cssText="display:block;margin:22px auto 0;padding:11px 22px;border:1px solid #e7bd5b;border-radius:10px;background:#e7bd5b;color:#172033;font:inherit;font-weight:700;cursor:pointer";creatorButton.addEventListener("click",()=>{const entered=window.prompt("کد ورود سازنده را وارد کنید:");if(entered===null)return;if(entered.trim()!=="Arsin1394"){window.alert("کد واردشده صحیح نیست.");return;}window.location.assign("./creator.html");});panel.append(title,message,creatorButton);document.body.append(panel);revealPage();return;
   }
   revealPage();
   if(!session||!profile?.approved)return;
