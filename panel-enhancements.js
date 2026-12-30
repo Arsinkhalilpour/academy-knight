@@ -37,4 +37,24 @@ async function loadSharedSchedule(){
  }catch(error){list.textContent="دریافت برنامه‌ها ناموفق بود: "+(error.message||"خطای نامشخص");}
 }
 loadSharedSchedule();
+async function checkSupportNotice(){
+ if(role==="creator"||!window.supabase?.createClient)return;
+ try{
+  const client=window.__kaSupportNoticeClient||(window.__kaSupportNoticeClient=window.supabase.createClient("https://rdsermutogewhcdsyoon.supabase.co","sb_publishable_kybJ2B3KoT2fScPaz6xRQ_eBOSwiqi"));
+  const {data:{session}}=await client.auth.getSession();
+  if(!session)return;
+  const {data,error}=await client.from("ka_support_sessions").select("id,creator_name,started_at").eq("target_user_id",session.user.id).eq("status","active").order("started_at",{ascending:false}).limit(1).maybeSingle();
+  let notice=document.getElementById("kaSupportNotice");
+  if(error||!data){notice?.remove();return;}
+  if(!notice){
+   notice=document.createElement("section");notice.id="kaSupportNotice";
+   notice.style.cssText="margin:14px 0;padding:13px 15px;border:1px solid #b58b3c;border-radius:12px;background:#fff4d8;color:#543d12;font:12px/2 inherit";
+   notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");
+   const anchor=document.querySelector("main")||document.body;anchor.insertBefore(notice,anchor.firstChild);
+  }
+  notice.textContent="🛠️ اطلاع‌رسانی پشتیبانی: "+(data.creator_name||"سازنده آکادمی")+" اکنون یک جلسه پشتیبانی فقط‌خواندنی برای حساب شما دارد. رمز عبور، پیام‌های خصوصی، یادداشت‌ها و فایل‌های خصوصی شما در این نمای پشتیبانی نمایش داده نمی‌شوند.";
+ }catch(e){}
+}
+checkSupportNotice();
+setInterval(checkSupportNotice,15000);
 })();
