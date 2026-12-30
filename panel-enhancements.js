@@ -16,4 +16,25 @@ $("kaWNotes").value=data.notes||"";$("kaWSaveNotes").onclick=()=>{put({...read()
 let large=!!data.large,high=!!data.high;function prefs(){box.classList.toggle("large",large);box.classList.toggle("high",high);$("kaWSize").textContent="اندازه نوشته: "+(large?"درشت":"عادی");$("kaWContrast").textContent=high?"کنتراست عادی":"کنتراست بیشتر";put({...read(),large,high})}prefs();$("kaWSize").onclick=()=>{large=!large;prefs()};$("kaWContrast").onclick=()=>{high=!high;prefs()};
 const links={admin:[["اعضای آکادمی","members.html"],["پیام‌رسان","chat.html"],["آزمون‌ها","exams.html"]],teacher:[["آزمون‌ها","exams.html"],["اعضا","members.html"],["پیام‌رسان","chat.html"],["کلاس آنلاین","classroom.html"]],student:[["آزمون‌ها","exams.html"],["ابزارهای دانش‌آموز","student-tools.html"],["پیام‌رسان","chat.html"],["اعضا","members.html"]],creator:[["اعضا","members.html"],["پیام‌رسان","chat.html"],["آزمون‌ها","exams.html"],["پنل مدیر","admin.html"]],member:[["اعضا","members.html"],["پیام‌رسان","chat.html"]]}[role];links.forEach(([t,h])=>{const a=document.createElement("a");a.href="./"+h;a.textContent=t;$("kaWLinks").append(a)});
 $("kaWSearch").oninput=e=>{const q=e.target.value.trim().toLocaleLowerCase("fa");main.querySelectorAll("section,article").forEach(el=>{if(el===box||box.contains(el))return;el.hidden=!!q&&!el.textContent.toLocaleLowerCase("fa").includes(q)})};
+async function loadSharedSchedule(){
+ const list=$("kaSharedScheduleList"),form=$("kaSharedScheduleForm"),status=$("kaSharedScheduleStatus");
+ if(!window.supabase?.createClient){list.textContent="اتصال برنامه آکادمی در دسترس نیست.";return;}
+ try{
+  const client=window.supabase.createClient("https://rdsermutogewhcdsyoon.supabase.co","sb_publishable_kyb2J2B3KoT2fScPaz6xRQ_eBOSwiqi");
+  const {data:{session}}=await client.auth.getSession();
+  if(!session){list.textContent="برای دیدن برنامه‌ها وارد حساب شو.";return;}
+  const {data:profile,error:pe}=await client.from("ka_profiles").select("role,approved").eq("id",session.user.id).single();
+  if(pe||!profile?.approved){list.textContent="دسترسی به برنامه‌ها تأیید نشد.";return;}
+  if(["admin","teacher","creator"].includes(profile.role))form.hidden=false;
+  async function refresh(){
+   const {data,error}=await client.from("ka_class_schedules").select("id,title,description,scheduled_at").order("scheduled_at",{ascending:true}).limit(30);
+   if(error)throw error;list.innerHTML="";
+   if(!data?.length){list.textContent="هنوز برنامه‌ای ثبت نشده است.";return;}
+   data.forEach(item=>{const row=document.createElement("div");row.style.cssText="padding:7px 0;border-bottom:1px solid var(--line,#34445b)";const title=document.createElement("b");title.textContent=item.title+" — ";const date=document.createElement("span");date.textContent=new Date(item.scheduled_at).toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short"});const desc=document.createElement("div");desc.textContent=item.description||"";row.append(title,date,desc);list.append(row)});
+  }
+  await refresh();
+  $("kaSharedScheduleAdd").onclick=async()=>{const title=$("kaSharedScheduleTitle").value.trim(),raw=$("kaSharedScheduleDate").value,description=$("kaSharedScheduleDesc").value.trim();if(!title||!raw){status.textContent="عنوان و تاریخ را وارد کن.";return;}const btn=$("kaSharedScheduleAdd");btn.disabled=true;const {error}=await client.from("ka_class_schedules").insert({title,description,scheduled_at:new Date(raw).toISOString(),created_by:session.user.id});btn.disabled=false;if(error){status.textContent="ثبت ناموفق بود: "+error.message;return;}status.textContent="برنامه ثبت شد ✓";$("kaSharedScheduleTitle").value="";$("kaSharedScheduleDate").value="";$("kaSharedScheduleDesc").value="";await refresh();};
+ }catch(error){list.textContent="دریافت برنامه‌ها ناموفق بود: "+(error.message||"خطای نامشخص");}
+}
+loadSharedSchedule();
 })();
