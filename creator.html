@@ -585,12 +585,23 @@ window.loadRewardsOverview=loadRewardsOverview;
     }
     document.body.classList.add("auth-ready");
     if(typeof window.loadCreatorStats!=="function") throw new Error("اسکریپت اصلی داشبورد بارگذاری نشده است؛ صفحه را تازه‌سازی کن و اگر تکرار شد پیام خطا را بفرست.");
+    /* Open emergency controls first; unrelated dashboard queries must not block them. */
+    if(location.hash==="#emergency"){
+      show("emergency");
+      const emergencyStatus=document.getElementById("emergencyStatus");
+      if(emergencyStatus)emergencyStatus.textContent="ورود تأیید شد؛ در حال دریافت تنظیمات حالت اضطراری...";
+      try{
+        await loadCreatorEmergency();
+      }catch(emergencyError){
+        if(emergencyStatus)emergencyStatus.textContent="پنل باز شد، اما دریافت وضعیت اضطراری ناموفق بود: "+(emergencyError?.message||emergencyError);
+      }
+      return;
+    }
     await window.loadCreatorStats();
     await window.loadPendingUsers();
     await window.loadApprovedUsers();
     await window.loadActivityStudents();
     if(document.getElementById("activity")?.classList.contains("active"))await window.loadStudentActivity();
-    if(location.hash==="#emergency"){show("emergency");await loadCreatorEmergency();}
   } catch(e) {
     console.error("Creator authentication check failed:",e);
     document.body.classList.add("auth-ready");
