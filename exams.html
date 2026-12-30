@@ -247,6 +247,7 @@ async function startExam(e){
  say("examList","در حال آغاز آزمون و ثبت زمان رسمی...");
  const {data:attempt,error}=await db.rpc("ka_exam_start_attempt_v1",{p_exam_id:e.id});
  if(error){stopExamMedia();say("examList","شروع آزمون ناموفق بود: "+error.message);return;}
+ if(attempt?.error){stopExamMedia();say("examList",attempt.error);await loadStudentExams();return;}
  currentExam={...e,attemptId:attempt.attempt_id,attemptNo:attempt.attempt_no,expiresAt:attempt.expires_at};
  $("attemptTitle").textContent=e.title;$("attemptQuestions").innerHTML="";
  const saved=attempt.answers||{};
