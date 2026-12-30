@@ -32,7 +32,7 @@
    profile=data;
   }
   const systemSettings=settingsResult.data;
-  if(systemSettings?.emergency_mode&&profile?.role!=="creator"){
+  if(systemSettings?.emergency_mode&&(profile?.role!=="creator"||profile?.approved!==true)){
    document.body.innerHTML="";
    document.body.style.cssText="margin:0;min-height:100vh;display:grid;place-items:center;background:#09111e;color:#f4f6fa;font-family:Vazirmatn,Tahoma,sans-serif;padding:22px;box-sizing:border-box";
    const panel=document.createElement("main");panel.dir="rtl";panel.style.cssText="width:min(620px,100%);text-align:center;padding:34px 24px;border:1px solid #8d713b;border-radius:20px;background:#142238;box-shadow:0 18px 50px #0006";
