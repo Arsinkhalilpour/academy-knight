@@ -204,10 +204,24 @@ async function loadTeacherExams(){
  if(!list){list=document.createElement("div");list.id="teacherExamList";list.className="panel";box.after(list);}
  list.innerHTML="<h2>📚 آزمون‌های ساخته‌شده</h2>";
  if(!data?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="هنوز آزمونی نساخته‌ای.";list.append(empty);return;}
+ const examIds=data.map(x=>x.id);
+ const {data:attemptRows,error:statsError}=await db.from("ka_exam_attempts").select("exam_id,status,score,max_score").in("exam_id",examIds);
+ const statsByExam=new Map();
+ (attemptRows||[]).forEach(a=>{if(!statsByExam.has(a.exam_id))statsByExam.set(a.exam_id,{submitted:0,pending:0,graded:0,percentTotal:0,percentCount:0});const st=statsByExam.get(a.exam_id);if(a.status==="in_progress")return;st.submitted++;if(a.status==="graded"){st.graded++;if(Number(a.max_score)>0&&a.score!==null){st.percentTotal+=(Number(a.score)/Number(a.max_score))*100;st.percentCount++;}}else st.pending++;});
+ if(!statsError){
+  const total={submitted:0,pending:0,graded:0,percentTotal:0,percentCount:0};
+  statsByExam.forEach(st=>{total.submitted+=st.submitted;total.pending+=st.pending;total.graded+=st.graded;total.percentTotal+=st.percentTotal;total.percentCount+=st.percentCount;});
+  const dashboard=document.createElement("div");dashboard.className="exam";
+  const average=total.percentCount?(total.percentTotal/total.percentCount).toFixed(1)+"٪":"—";
+  dashboard.textContent="📊 گزارش کلی آزمون‌ها: "+data.length+" آزمون · "+total.submitted+" پاسخ ثبت‌شده · "+total.pending+" در انتظار تصحیح · میانگین نمرهٔ تصحیح‌شده: "+average;
+  list.append(dashboard);
+ }else{const warning=document.createElement("p");warning.className="muted";warning.textContent="گزارش آماری فعلاً در دسترس نیست.";list.append(warning);}
  (data||[]).forEach(e=>{
   const d=document.createElement("div");d.className="exam";
   const info=document.createElement("b");info.textContent=e.title+" · "+(e.subject||"بدون درس");
   const meta=document.createElement("p");meta.className="muted";meta.textContent="وضعیت: "+({draft:"پیش‌نویس",published:"منتشرشده",paused:"متوقف",closed:"بسته"}[e.status]||e.status)+" · "+((e.attachments||[]).length?e.attachments.length+" فایل ضمیمه":"بدون فایل ضمیمه")+" · "+((e.assignment_user_ids||[]).length?e.assignment_user_ids.length+" دانش‌آموز منتخب":"همهٔ دانش‌آموزان");
+  const stats=statsByExam.get(e.id);
+  if(stats&&!statsError){const statLine=document.createElement("p");statLine.className="muted";const avg=stats.percentCount?(stats.percentTotal/stats.percentCount).toFixed(1)+"٪":"—";statLine.textContent="📈 "+stats.submitted+" پاسخ ثبت‌شده · "+stats.pending+" در انتظار تصحیح · میانگین نمره: "+avg;d.append(statLine);}
   const controls=document.createElement("div");controls.className="row";controls.style.justifyContent="flex-start";
   const status=document.createElement("select");status.style.maxWidth="190px";
   [["draft","پیش‌نویس"],["published","انتشار"],["paused","توقف موقت"],["closed","بستن آزمون"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;status.append(o);});status.value=e.status;
