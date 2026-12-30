@@ -71,7 +71,7 @@ footer{text-align:center;color:#8a96a8;font-size:11px;margin:36px 0 8px;padding-
  <span class="eyebrow">یادگیری، تجربه، پیشرفت</span>
  <h2>به آکادمی نایت خوش آمدید</h2>
  <p>اینجا یادگیری فقط خواندن درس‌ها نیست؛ فرصتی است برای کشف توانایی‌ها، پرسیدن سؤال‌های تازه، تمرین کردن و ساختن مسیر پیشرفت. آکادمی نایت فضایی آموزشی برای دانش‌آموزان و آموزگاران مدرسه پوریای راثی است.</p>
- <section id="sessionPanel" class="session-panel"><p id="sessionWelcome">برای ورود به فضای آموزشی آکادمی، دکمه زیر را انتخاب کنید.</p><button id="continueToDashboard" class="submit" type="button">ورود به آکادمی</button><button id="creatorEntryButton" type="button" style="display:block;min-width:210px;margin:12px auto 0;padding:11px 20px;border:1px solid #d7b45c;border-radius:12px;background:#fff;color:#8a6820;font:inherit;font-size:12px;font-weight:800;cursor:pointer">ورود سازنده</button></section>
+ <section id="sessionPanel" class="session-panel"><p id="sessionWelcome">برای ورود به فضای آموزشی آکادمی، دکمه زیر را انتخاب کنید.</p><button id="continueToDashboard" class="submit" type="button">ورود به آکادمی</button></section>
 </section>
 <section class="features" aria-label="امکانات آکادمی">
  <article class="feature"><div class="symbol">📚</div><h3>یادگیری منظم</h3><p>دسترسی به درس‌ها و محتوای آموزشی در یک فضای ساده و منظم؛ برای اینکه هر موضوع را با تمرکز دنبال کنید.</p></article>
@@ -186,7 +186,6 @@ function showForm(id){
  statusBox.style.display="none";
 }
 document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>showForm(tab.dataset.form)));
-document.getElementById("creatorEntryButton")?.addEventListener("click",()=>{const entered=window.prompt("کد ورود سازنده را وارد کنید:");if(entered===null)return;if(entered.trim()!=="Arsin1394"){showStatus("کد واردشده صحیح نیست.",true);return;}showStatus("کد تأیید شد؛ در حال انتقال به پنل سازنده...");window.location.assign("./creator.html");});
 document.getElementById("forgotPassword").addEventListener("click",async()=>{
  const email=document.getElementById("loginEmail").value.trim();
  if(!email){showStatus("ابتدا ایمیل حساب خود را در کادر ایمیل وارد کن.",true);return;}
