@@ -10,14 +10,41 @@
   await loadSdk();
   const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}});
   const {data:{session}}=await client.auth.getSession();
-  if(!session)return;
-  const [{data:flags,error:flagError},{data:profile}]=await Promise.all([
-   client.from("ka_creator_feature_flags").select("feature_key,enabled"),
-   client.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle()
-  ]);
-  if(flagError||!profile?.approved)return;
+  let profile=null;
+  if(session){
+   const {data}=await client.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle();
+   profile=data;
+  }
+  const {data:systemSettings}=await client.from("ka_creator_system_settings").select("emergency_mode,emergency_message").eq("id",true).maybeSingle();
+  if(systemSettings?.emergency_mode&&profile?.role!=="creator"){
+   document.body.innerHTML="";
+   document.body.style.cssText="margin:0;min-height:100vh;display:grid;place-items:center;background:#09111e;color:#f4f6fa;font-family:Vazirmatn,Tahoma,sans-serif;padding:22px;box-sizing:border-box";
+   const panel=document.createElement("main");panel.dir="rtl";panel.style.cssText="max-width:620px;text-align:center;padding:34px;border:1px solid #8d713b;border-radius:20px;background:#142238;box-shadow:0 18px 50px #0006";
+   const icon=document.createElement("div");icon.textContent="🚧";icon.style.fontSize="42px";
+   const title=document.createElement("h1");title.textContent="آکادمی موقتاً در دسترس نیست";
+   const message=document.createElement("p");message.textContent=systemSettings.emergency_message||"آکادمی موقتاً در حال به‌روزرسانی است. لطفاً بعداً دوباره مراجعه کنید.";message.style.cssText="line-height:2;color:#c8d4e5";
+   panel.append(icon,title,message);document.body.append(panel);return;
+  }
+  if(!session||!profile?.approved)return;
+  const {data:flags,error:flagError}=await client.from("ka_creator_feature_flags").select("feature_key,enabled");
+  if(flagError)return;
   const enabled=Object.fromEntries((flags||[]).map(x=>[x.feature_key,x.enabled]));
   const current=(location.pathname.split("/").pop()||"index.html").toLowerCase();
+  const heartbeat=()=>client.from("ka_creator_presence").upsert({user_id:session.user.id,last_seen:new Date().toISOString(),current_page:current},{onConflict:"user_id"}).then(()=>{}).catch(()=>{});
+  heartbeat();
+  window.setInterval(heartbeat,60000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)heartbeat();});
+  if(profile.role==="admin"){
+   const {data:permissions}=await client.rpc("ka_admin_get_my_permissions");
+   const allowed=permissions||{};
+   if(allowed.accounts!==true){
+    const section=document.getElementById("staffManagement");if(section)section.hidden=true;
+    document.querySelectorAll(".tile").forEach(tile=>{if(/ثبت.?نام|مدیریت دانش.?آموز/.test(tile.textContent||""))tile.hidden=true;});
+   }
+   const adminStatus=document.getElementById("adminStatus");
+   if(adminStatus)adminStatus.textContent="سطح دسترسی این حساب از سوی Creator تنظیم شده است.";
+  }
+
   const rolePage={student:"student.html",teacher:"teacher.html",admin:"admin.html",creator:"creator.html"};
   const pageFeature={"classroom.html":"online_classroom","chat.html":"messaging","exams.html":"exams"};
   const blocked=pageFeature[current];
