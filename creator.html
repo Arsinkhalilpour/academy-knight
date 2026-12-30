@@ -459,6 +459,7 @@ async function setEmergency(enabled){
  }finally{
   buttons.forEach(button=>button.disabled=false);
  }
+}
 document.getElementById("emergencyMessage")?.addEventListener("input",updateEmergencyPreview);
 document.getElementById("emergencyPreset")?.addEventListener("change",event=>{if(event.target.value){document.getElementById("emergencyMessage").value=event.target.value;updateEmergencyPreview();}});
 document.getElementById("refreshEmergencyHistory")?.addEventListener("click",loadEmergencyHistory);
