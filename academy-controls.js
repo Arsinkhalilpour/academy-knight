@@ -1,7 +1,13 @@
 /* Knight Academy global controls: module gates + approved-user announcements. */
 (async function(){
- document.documentElement.style.visibility="hidden";
- const revealPage=()=>document.documentElement.style.removeProperty("visibility");
+ const gate=document.createElement("div");
+ gate.id="kaEmergencyGateLoading";
+ gate.dir="rtl";
+ gate.style.cssText="position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;background:#09111e;color:#f4f6fa;font-family:Vazirmatn,Tahoma,sans-serif;text-align:center";
+ gate.innerHTML='<div style="width:min(520px,100%);padding:30px 22px;border:1px solid #8d713b;border-radius:18px;background:#142238"><h1 style="margin:0 0 12px;color:#e7bd5b;font-size:23px">آکادمی نایت</h1><p id="kaGateStatus" style="margin:0;line-height:2;color:#e0e7f1">در حال بررسی وضعیت آکادمی...</p></div>';
+ document.body.appendChild(gate);
+ const revealPage=()=>gate.remove();
+ const showGateError=(error)=>{const status=document.getElementById("kaGateStatus");if(status)status.innerHTML="ارتباط با سرور برقرار نشد یا پاسخ آن کامل نبود.<br><span style='font-size:12px;color:#c5cede'>برای حفظ حالت اضطراری، دسترسی تا بررسی دوباره بسته می‌ماند.</span><br><button id='kaGateRetry' style='margin-top:18px;padding:10px 20px;border:0;border-radius:9px;background:#e7bd5b;color:#172033;font:700 13px Vazirmatn,Tahoma,sans-serif'>تلاش دوباره</button>";document.getElementById("kaGateRetry")?.addEventListener("click",()=>location.reload());console.warn("Knight Academy status check:",error);};
  const URL="https://rdsermutogewhcdsyoon.supabase.co";
  const KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
  function loadSdk(){
@@ -15,10 +21,14 @@
    client.from("ka_creator_system_settings").select("emergency_mode,emergency_message").eq("id",true).maybeSingle(),
    client.auth.getSession()
   ]);
+  if(settingsResult.error)throw settingsResult.error;
+  if(!settingsResult.data)throw new Error("وضعیت اضطراری از پایگاه داده دریافت نشد.");
+  if(sessionResult.error)throw sessionResult.error;
   const {data:{session}}=sessionResult;
   let profile=null;
   if(session){
-   const {data}=await client.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle();
+   const {data,error}=await client.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle();
+   if(error)throw error;
    profile=data;
   }
   const systemSettings=settingsResult.data;
@@ -81,5 +91,5 @@
    announcements.forEach(a=>{const item=document.createElement("article");item.style.cssText="padding-top:8px;margin-top:8px;border-top:1px solid #ead8ad";const title=document.createElement("b");title.textContent=a.title;const body=document.createElement("p");body.style.margin="2px 0 0";body.textContent=a.body;item.append(title,body);box.append(item);});
    document.body.prepend(box);
   }
- }catch(error){revealPage();console.debug("Knight Academy global controls unavailable:",error);}
+ }catch(error){showGateError(error);}
 })();
