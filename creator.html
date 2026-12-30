@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="theme-v2.css?v=2">
 </head>
 <body><div class="shell"><aside class="side"><div class="logo"><div class="mark">♞</div><div><b>آکادمی شوالیه</b><small>CREATOR CONTROL</small></div></div><div class="cap">مدیریت مرکزی</div><nav class="menu">
-<button class="active" data-target="overview">⌂　نمای کلی</button><button data-target="students">♙　دانش‌آموزان</button><button data-target="teachers">♟　معلمان</button><button data-target="managers">♛　مدیران</button><button data-target="activity">📊　گزارش فعالیت دانش‌آموزان</button><button data-target="content">▤　درس‌ها و محتوا</button><button data-target="rewards">✦　کارت‌ها و تقدیرها</button><button data-target="settings">⚙　تنظیمات</button></nav><div class="side-note">دسترسی Creator مخصوص مالک اصلی آکادمی است. نقش Creator از پنل عمومی قابل واگذاری نیست.</div></aside>
+<button class="active" data-target="overview">⌂　نمای کلی</button><button data-target="students">♙　دانش‌آموزان</button><button data-target="teachers">♟　معلمان</button><button data-target="managers">♛　مدیران</button><button data-target="activity">📊　گزارش فعالیت دانش‌آموزان</button><button data-target="content">▤　درس‌ها و محتوا</button><button data-target="rewards">✦　کارت‌ها و تقدیرها</button><button data-target="settings">⚙　تنظیمات</button><button data-target="accounts">🔐　کنترل دسترسی حساب‌ها</button><button data-target="groups">👥　گروه‌های کلاسی</button><button data-target="examsControl">📝　کنترل آزمون‌ها</button><button data-target="announcements">📢　اعلان سراسری</button><button data-target="features">🎛️　کلیدهای قابلیت‌ها</button><button data-target="audit">🛡️　گزارش امنیتی</button><button data-target="backup">💾　پشتیبان‌گیری</button></nav><div class="side-note">دسترسی Creator مخصوص مالک اصلی آکادمی است. نقش Creator از پنل عمومی قابل واگذاری نیست.</div></aside>
 <main><header class="top"><div><div class="kicker">مرکز فرماندهی شوالیه‌ها</div><h1 id="heading">داشبورد Creator</h1></div><div class="user">♛　مالک آکادمی　<button id="creatorLogout" class="btn" type="button" style="margin-right:8px;background:#3a2025;border-color:#75404a;color:#ffd7dc">خروج</button></div></header>
 <div class="banner"><h2>کنترل کامل آکادمی در یک نگاه</h2><p>از این پنل می‌توانیم کاربران، محتوای آموزشی و سیستم پاداش را مدیریت کنیم. عملیات مدیریتی این پنل به Supabase متصل است و دسترسی‌ها در پایگاه داده کنترل می‌شوند.</p></div>
 <div class="notice">اتصال درخواست‌های ثبت‌نام فعال است؛ تأیید و رد درخواست‌ها از طریق توابع امن Supabase انجام می‌شود.</div>
@@ -40,6 +40,13 @@
 <section id="content" class="section"><div class="section-title"><div><h2>درس‌ها و محتوای آموزشی</h2><p>ثبت درس به‌صورت پیش‌نویس یا انتشار مستقیم</p></div></div><div class="box"><form id="creatorLessonForm"><label><span class="field-label">عنوان درس</span><input class="field" id="creatorLessonTitle" maxlength="150" required placeholder="مثلاً کسرها"></label><label><span class="field-label">توضیحات درس</span><textarea class="field" id="creatorLessonDescription" rows="3" maxlength="2000" placeholder="توضیح کوتاه درباره درس"></textarea></label><label><span class="field-label">وضعیت</span><select class="field" id="creatorLessonPublished"><option value="false">پیش‌نویس؛ فعلاً برای دانش‌آموز نمایش داده نشود</option><option value="true">انتشار برای دانش‌آموزان</option></select></label><button class="btn gold" id="creatorLessonBtn" type="submit">ثبت درس</button></form><p class="help" id="creatorLessonStatus">درس‌ها در جدول آموزش‌ها ثبت می‌شوند. معلم نیز می‌تواند فایل‌های مرتبط را در پنل خودش بارگذاری کند.</p></div></section>
 <section id="rewards" class="section"><div class="section-title"><div><h2>کارت‌های تلاش و لوح تقدیر</h2><p>قانون پاداش و گزارش زندهٔ دانش‌آموزان</p></div><button class="btn gold" id="refreshRewards">به‌روزرسانی گزارش</button></div><div class="cards"><div class="card"><small>هر ۱۰ کارت تلاش معلم</small><strong>۱ لوح</strong></div><div class="card"><small>هر ۱ کارت تلاش مدیر</small><strong>۱ لوح</strong></div></div><div class="box" style="margin-top:13px"><p class="help" id="rewardsStatus">در حال دریافت آمار پاداش‌ها...</p><div style="overflow-x:auto"><table class="table"><thead><tr><th>دانش‌آموز</th><th>کارت معلم</th><th>کارت مدیر</th><th>لوح‌ها</th><th>آخرین کارت</th></tr></thead><tbody id="rewardRows"><tr><td colspan="5" class="empty">در حال دریافت...</td></tr></tbody></table></div></div></section>
 <section id="settings" class="section"><div class="section-title"><div><h2>تنظیمات آکادمی</h2><p>اطلاعات پایه پروژه</p></div></div><div class="box"><p class="help">نام: آکادمی شوالیه<br>پایه: پنجم دبستان ایران<br>زبان: فارسی — راست‌چین<br>پوسته: سرمه‌ای، مشکی و طلایی<br>نقش مالک: Creator</p></div></section>
+<section id="accounts" class="section"><div class="section-title"><div><h2>کنترل دسترسی حساب‌ها</h2><p>تعلیق یا فعال‌سازی دسترسی بدون حذف اطلاعات کاربر</p></div><button class="btn gold" id="refreshCreatorAccounts">به‌روزرسانی</button></div><div class="notice">حساب Creator از این بخش قابل تغییر نیست. قطع دسترسی، اطلاعات حساب را حذف نمی‌کند؛ فقط ورود کاربر را غیرفعال می‌کند.</div><div class="box table-wrap"><table class="table"><thead><tr><th>نام</th><th>ایمیل</th><th>نقش</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="creatorAccountsRows"><tr><td colspan="5" class="empty">برای دریافت حساب‌ها به‌روزرسانی را بزن.</td></tr></tbody></table></div></section>
+<section id="groups" class="section"><div class="section-title"><div><h2>مدیریت گروه‌های کلاسی</h2><p>ساخت، تغییر نام، افزودن و حذف اعضا و حذف گروه</p></div><button class="btn gold" id="refreshCreatorGroups">به‌روزرسانی گروه‌ها</button></div><div class="box"><form id="creatorGroupForm"><label><span class="field-label">نام گروه جدید</span><input class="field" id="creatorGroupName" maxlength="70" required placeholder="مثلاً گروه علوم پنجم"></label><button class="btn gold" type="submit" id="creatorGroupCreateBtn">ساخت گروه</button></form><p class="help" id="creatorGroupStatus"></p></div><div class="box table-wrap" style="margin-top:14px"><table class="table"><thead><tr><th>نام گروه</th><th>تعداد اعضا</th><th>مدیریت اعضا</th><th>عملیات</th></tr></thead><tbody id="creatorGroupsRows"><tr><td colspan="4" class="empty">هنوز گروهی بارگذاری نشده است.</td></tr></tbody></table></div></section>
+<section id="examsControl" class="section"><div class="section-title"><div><h2>کنترل آزمون‌ها</h2><p>مشاهده همه آزمون‌ها و تغییر وضعیت انتشار</p></div><button class="btn gold" id="refreshCreatorExams">به‌روزرسانی آزمون‌ها</button></div><div class="notice">این بخش وضعیت آزمون را تغییر می‌دهد؛ حذف آزمون یا پاسخ‌های دانش‌آموزان از اینجا انجام نمی‌شود.</div><div class="box table-wrap"><table class="table"><thead><tr><th>عنوان</th><th>درس</th><th>وضعیت</th><th>ثبت‌کننده</th><th>عملیات</th></tr></thead><tbody id="creatorExamsRows"><tr><td colspan="5" class="empty">برای دریافت آزمون‌ها به‌روزرسانی را بزن.</td></tr></tbody></table></div></section>
+<section id="announcements" class="section"><div class="section-title"><div><h2>اعلان سراسری</h2><p>پیام برای اعضای تأییدشده آکادمی</p></div><button class="btn gold" id="refreshCreatorAnnouncements">به‌روزرسانی</button></div><div class="box"><form id="creatorAnnouncementForm"><label><span class="field-label">عنوان اعلان</span><input class="field" id="creatorAnnouncementTitle" maxlength="120" required></label><label><span class="field-label">متن اعلان</span><textarea class="field" id="creatorAnnouncementBody" rows="4" maxlength="3000" required></textarea></label><button class="btn gold" id="creatorAnnouncementBtn" type="submit">انتشار اعلان</button></form><p class="help" id="creatorAnnouncementStatus">اعلان فعال برای کاربران تأییدشده قابل مشاهده خواهد بود.</p></div><div class="box table-wrap" style="margin-top:14px"><table class="table"><thead><tr><th>عنوان</th><th>متن</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="creatorAnnouncementsRows"><tr><td colspan="4" class="empty">هنوز اعلانی ثبت نشده است.</td></tr></tbody></table></div></section>
+<section id="features" class="section"><div class="section-title"><div><h2>کلیدهای قابلیت‌ها</h2><p>روشن یا خاموش کردن ماژول‌های منتخب آکادمی</p></div><button class="btn gold" id="refreshCreatorFeatures">به‌روزرسانی</button></div><div class="notice">وضعیت این کلیدها در پایگاه داده ذخیره می‌شود. برای اعمال سراسری هر کلید، صفحه مربوط به آن قابلیت باید از این تنظیم پیروی کند.</div><div class="box table-wrap"><table class="table"><thead><tr><th>قابلیت</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="creatorFeaturesRows"><tr><td colspan="3" class="empty">در حال دریافت تنظیمات...</td></tr></tbody></table></div></section>
+<section id="audit" class="section"><div class="section-title"><div><h2>گزارش امنیتی و تغییرات</h2><p>ثبت عملیات مدیریتی انجام‌شده از پنل Creator</p></div><button class="btn gold" id="refreshCreatorAudit">به‌روزرسانی گزارش</button></div><div class="box table-wrap"><table class="table"><thead><tr><th>عملیات</th><th>موضوع</th><th>شناسه</th><th>جزئیات</th><th>زمان</th></tr></thead><tbody id="creatorAuditRows"><tr><td colspan="5" class="empty">هنوز گزارشی بارگذاری نشده است.</td></tr></tbody></table></div></section>
+<section id="backup" class="section"><div class="section-title"><div><h2>پشتیبان‌گیری و خروجی</h2><p>دریافت نسخه JSON از اطلاعات مدیریتی</p></div></div><div class="box"><p class="help">این خروجی شامل فهرست کاربران، گروه‌ها، آزمون‌ها، اعلان‌ها و گزارش تغییرات است. فایل، نسخه کامل پایگاه داده یا فایل‌های آپلودشده نیست.</p><button class="btn gold" id="downloadCreatorBackup">ساخت و دریافت خروجی JSON</button><p class="help" id="creatorBackupStatus"></p></div></section>
 <footer class="help" style="text-align:center;padding:25px 0">KNIGHT ACADEMY · پنل مدیریت مالک</footer></main></div>
 <script>
 window.addEventListener("error",function(event){
@@ -52,8 +59,8 @@ window.addEventListener("error",function(event){
 </script>
 <script>
 window.__creatorScriptStarted=true;
-const titles={overview:"داشبورد Creator",students:"مدیریت دانش‌آموزان",teachers:"مدیریت معلمان",managers:"مدیریت مدیران",activity:"گزارش فعالیت دانش‌آموزان",content:"درس‌ها و محتوای آموزشی",rewards:"کارت‌های تلاش و لوح تقدیر",settings:"تنظیمات آکادمی"};
-function show(id){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.target===id));document.getElementById("heading").textContent=titles[id]||titles.overview;window.scrollTo({top:0,behavior:"smooth"});if(id==="activity"&&window.kaSupabase)loadStudentActivity();if(id==="rewards"&&window.kaSupabase)loadRewardsOverview();}
+const titles={overview:"داشبورد Creator",students:"مدیریت دانش‌آموزان",teachers:"مدیریت معلمان",managers:"مدیریت مدیران",activity:"گزارش فعالیت دانش‌آموزان",content:"درس‌ها و محتوای آموزشی",rewards:"کارت‌های تلاش و لوح تقدیر",settings:"تنظیمات آکادمی",accounts:"کنترل دسترسی حساب‌ها",groups:"گروه‌های کلاسی",examsControl:"کنترل آزمون‌ها",announcements:"اعلان سراسری",features:"کلیدهای قابلیت‌ها",audit:"گزارش امنیتی",backup:"پشتیبان‌گیری"};
+function show(id){document.querySelectorAll(".section").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll(".menu button").forEach(b=>b.classList.toggle("active",b.dataset.target===id));document.getElementById("heading").textContent=titles[id]||titles.overview;window.scrollTo({top:0,behavior:"smooth"});if(id==="activity"&&window.kaSupabase)loadStudentActivity();if(id==="rewards"&&window.kaSupabase)loadRewardsOverview();if(id==="accounts"&&window.kaSupabase)loadCreatorAccounts();if(id==="groups"&&window.kaSupabase)loadCreatorGroups();if(id==="examsControl"&&window.kaSupabase)loadCreatorExams();if(id==="announcements"&&window.kaSupabase)loadCreatorAnnouncements();if(id==="features"&&window.kaSupabase)loadCreatorFeatures();if(id==="audit"&&window.kaSupabase)loadCreatorAudit();}
 document.querySelectorAll(".menu button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.target)));
 document.querySelectorAll("[data-jump]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.jump)));
 
@@ -298,6 +305,91 @@ document.getElementById("creatorLessonForm")?.addEventListener("submit",async ev
   status.textContent="درس با موفقیت ثبت شد.";
   event.currentTarget.reset();await loadCreatorStats();
  }catch(error){status.textContent="ثبت درس انجام نشد: "+(error.message||"خطای نامشخص");}
+ finally{button.disabled=false;}
+});
+
+
+async function loadCreatorAccounts(){
+ const body=document.getElementById("creatorAccountsRows");if(!body||!window.kaSupabase)return;
+ body.innerHTML='<tr><td colspan="5" class="empty">در حال دریافت...</td></tr>';
+ const {data,error}=await window.kaSupabase.rpc("ka_creator_list_users_v2");
+ if(error){body.innerHTML='<tr><td colspan="5" class="empty">خطا: '+error.message+'</td></tr>';return;}
+ body.innerHTML="";
+ (data||[]).filter(x=>x.role!=="creator").forEach(x=>{
+  const tr=document.createElement("tr");
+  [x.full_name||"بدون نام",x.email||"—",({student:"دانش‌آموز",teacher:"معلم",admin:"مدیر"})[x.role]||x.role,x.approved?"فعال":"غیرفعال"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});
+  const td=document.createElement("td"),b=document.createElement("button");b.className="btn "+(x.approved?"":"gold");b.textContent=x.approved?"قطع دسترسی":"فعال‌سازی";
+  b.onclick=async()=>{const enabled=!x.approved;if(!confirm((enabled?"دسترسی این حساب فعال شود؟":"دسترسی این حساب قطع شود؟")+" اطلاعات حساب حذف نمی‌شود."))return;b.disabled=true;const {error}=await window.kaSupabase.rpc("ka_creator_set_account_access",{p_target_id:x.user_id,p_enabled:enabled});if(error){alert("عملیات انجام نشد: "+error.message);b.disabled=false;return;}await loadCreatorAccounts();await loadApprovedUsers();await loadCreatorStats();};
+  td.append(b);tr.append(td);body.append(tr);
+ });
+ if(!body.children.length)body.innerHTML='<tr><td colspan="5" class="empty">حسابی پیدا نشد.</td></tr>';
+}
+document.getElementById("refreshCreatorAccounts")?.addEventListener("click",loadCreatorAccounts);
+
+async function loadCreatorGroups(){
+ const body=document.getElementById("creatorGroupsRows");if(!body||!window.kaSupabase)return;
+ body.innerHTML='<tr><td colspan="4" class="empty">در حال دریافت گروه‌ها...</td></tr>';
+ const [{data:groups,error},{data:users}]=await Promise.all([window.kaSupabase.rpc("ka_creator_list_groups"),window.kaSupabase.rpc("ka_creator_list_users_v2")]);
+ if(error){body.innerHTML='<tr><td colspan="4" class="empty">خطا: '+error.message+'</td></tr>';return;}
+ body.innerHTML="";
+ (groups||[]).forEach(g=>{
+  const tr=document.createElement("tr"),name=document.createElement("td");name.textContent=g.name;
+  const count=document.createElement("td");count.textContent=new Intl.NumberFormat("fa-IR").format(g.member_count||0);
+  const memberCell=document.createElement("td"),select=document.createElement("select");select.className="field";select.style.minWidth="150px";
+  select.innerHTML='<option value="">افزودن عضو...</option>';
+  (users||[]).filter(u=>u.approved).forEach(u=>{const o=document.createElement("option");o.value=u.user_id;o.textContent=(u.full_name||u.email||"کاربر")+" · "+u.role;select.append(o)});
+  const add=document.createElement("button");add.className="btn";add.textContent="افزودن";add.onclick=async()=>{if(!select.value)return;add.disabled=true;const {error}=await window.kaSupabase.rpc("ka_creator_add_group_member",{p_group_id:g.id,p_user_id:select.value});if(error)alert("افزودن عضو انجام نشد: "+error.message);await loadCreatorGroups();};
+  const members=document.createElement("button");members.className="btn";members.textContent="اعضا";members.onclick=async()=>{const {data,error}=await window.kaSupabase.rpc("ka_creator_list_group_members",{p_group_id:g.id});if(error){alert(error.message);return;}const list=(data||[]).map(m=>(m.full_name||m.email||m.user_id)+" ("+m.member_role+")").join("\n")||"عضوی ندارد";alert("اعضای "+g.name+":\n"+list);};
+  memberCell.append(select,add,members);
+  const actions=document.createElement("td"),rename=document.createElement("button"),del=document.createElement("button");rename.className="btn";rename.textContent="تغییر نام";rename.onclick=async()=>{const value=prompt("نام جدید گروه:",g.name);if(!value||!value.trim())return;const {error}=await window.kaSupabase.rpc("ka_creator_rename_group",{p_group_id:g.id,p_name:value.trim()});if(error)alert(error.message);else await loadCreatorGroups();};
+  del.className="btn";del.textContent="حذف گروه";del.onclick=async()=>{if(!confirm("گروه «"+g.name+"» و پیام‌های داخل آن حذف شوند؟ این کار برگشت‌پذیر نیست."))return;const {error}=await window.kaSupabase.rpc("ka_creator_delete_group",{p_group_id:g.id});if(error)alert(error.message);else await loadCreatorGroups();};
+  actions.append(rename,del);tr.append(name,count,memberCell,actions);body.append(tr);
+ });
+ if(!body.children.length)body.innerHTML='<tr><td colspan="4" class="empty">هنوز گروهی ساخته نشده است.</td></tr>';
+}
+document.getElementById("refreshCreatorGroups")?.addEventListener("click",loadCreatorGroups);
+document.getElementById("creatorGroupForm")?.addEventListener("submit",async e=>{e.preventDefault();const button=document.getElementById("creatorGroupCreateBtn"),status=document.getElementById("creatorGroupStatus"),name=document.getElementById("creatorGroupName").value.trim();button.disabled=true;status.textContent="در حال ساخت گروه...";const {error}=await window.kaSupabase.rpc("ka_creator_create_group",{p_name:name});if(error)status.textContent="ساخت گروه انجام نشد: "+error.message;else{status.textContent="گروه ساخته شد.";e.currentTarget.reset();await loadCreatorGroups();}button.disabled=false;});
+
+async function loadCreatorExams(){
+ const body=document.getElementById("creatorExamsRows");if(!body||!window.kaSupabase)return;body.innerHTML='<tr><td colspan="5" class="empty">در حال دریافت...</td></tr>';
+ const {data,error}=await window.kaSupabase.rpc("ka_creator_list_exams");if(error){body.innerHTML='<tr><td colspan="5" class="empty">خطا: '+error.message+'</td></tr>';return;}
+ body.innerHTML="";const labels={draft:"پیش‌نویس",published:"منتشرشده",closed:"بسته"};
+ (data||[]).forEach(x=>{const tr=document.createElement("tr");[x.title,x.subject||"—",labels[x.status]||x.status,x.created_by||"—"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});const td=document.createElement("td"),sel=document.createElement("select");sel.className="field";Object.entries(labels).forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;sel.append(o)});sel.value=x.status;const b=document.createElement("button");b.className="btn gold";b.textContent="ذخیره";b.onclick=async()=>{b.disabled=true;const {error}=await window.kaSupabase.rpc("ka_creator_set_exam_status",{p_exam_id:x.id,p_status:sel.value});if(error)alert("تغییر وضعیت انجام نشد: "+error.message);else alert("وضعیت آزمون ذخیره شد.");b.disabled=false;};td.append(sel,b);tr.append(td);body.append(tr);});
+ if(!body.children.length)body.innerHTML='<tr><td colspan="5" class="empty">آزمونی ثبت نشده است.</td></tr>';
+}
+document.getElementById("refreshCreatorExams")?.addEventListener("click",loadCreatorExams);
+
+async function loadCreatorAnnouncements(){
+ const body=document.getElementById("creatorAnnouncementsRows");if(!body||!window.kaSupabase)return;body.innerHTML='<tr><td colspan="4" class="empty">در حال دریافت...</td></tr>';
+ const {data,error}=await window.kaSupabase.rpc("ka_creator_list_announcements");if(error){body.innerHTML='<tr><td colspan="4" class="empty">خطا: '+error.message+'</td></tr>';return;}
+ body.innerHTML="";(data||[]).forEach(x=>{const tr=document.createElement("tr");[x.title,x.body,x.active?"فعال":"مخفی"].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});const td=document.createElement("td"),b=document.createElement("button");b.className="btn";b.textContent=x.active?"مخفی‌کردن":"فعال‌کردن";b.onclick=async()=>{b.disabled=true;const {error}=await window.kaSupabase.rpc("ka_creator_set_announcement_active",{p_id:x.id,p_active:!x.active});if(error)alert(error.message);await loadCreatorAnnouncements();};td.append(b);tr.append(td);body.append(tr);});
+ if(!body.children.length)body.innerHTML='<tr><td colspan="4" class="empty">هنوز اعلانی ثبت نشده است.</td></tr>';
+}
+document.getElementById("refreshCreatorAnnouncements")?.addEventListener("click",loadCreatorAnnouncements);
+document.getElementById("creatorAnnouncementForm")?.addEventListener("submit",async e=>{e.preventDefault();const button=document.getElementById("creatorAnnouncementBtn"),status=document.getElementById("creatorAnnouncementStatus");button.disabled=true;status.textContent="در حال انتشار...";const {error}=await window.kaSupabase.rpc("ka_creator_create_announcement",{p_title:document.getElementById("creatorAnnouncementTitle").value.trim(),p_body:document.getElementById("creatorAnnouncementBody").value.trim()});if(error)status.textContent="انتشار انجام نشد: "+error.message;else{status.textContent="اعلان منتشر شد.";e.currentTarget.reset();await loadCreatorAnnouncements();}button.disabled=false;});
+
+async function loadCreatorFeatures(){
+ const body=document.getElementById("creatorFeaturesRows");if(!body||!window.kaSupabase)return;const {data,error}=await window.kaSupabase.rpc("ka_creator_list_feature_flags");if(error){body.innerHTML='<tr><td colspan="3" class="empty">خطا: '+error.message+'</td></tr>';return;}
+ const labels={online_classroom:"کلاس آنلاین",messaging:"پیام‌رسان",exams:"آزمون‌ها",student_groups:"گروه‌های دانش‌آموزی"};body.innerHTML="";
+ (data||[]).forEach(x=>{const tr=document.createElement("tr"),name=document.createElement("td");name.textContent=labels[x.feature_key]||x.feature_key;const state=document.createElement("td");state.textContent=x.enabled?"روشن":"خاموش";const op=document.createElement("td"),b=document.createElement("button");b.className="btn "+(x.enabled?"":"gold");b.textContent=x.enabled?"خاموش‌کردن":"روشن‌کردن";b.onclick=async()=>{b.disabled=true;const {error}=await window.kaSupabase.rpc("ka_creator_set_feature_flag",{p_key:x.feature_key,p_enabled:!x.enabled});if(error)alert(error.message);await loadCreatorFeatures();};op.append(b);tr.append(name,state,op);body.append(tr);});
+}
+document.getElementById("refreshCreatorFeatures")?.addEventListener("click",loadCreatorFeatures);
+
+async function loadCreatorAudit(){
+ const body=document.getElementById("creatorAuditRows");if(!body||!window.kaSupabase)return;const {data,error}=await window.kaSupabase.rpc("ka_creator_list_audit_logs",{p_limit:150});if(error){body.innerHTML='<tr><td colspan="5" class="empty">خطا: '+error.message+'</td></tr>';return;}body.innerHTML="";const fmt=new Intl.DateTimeFormat("fa-IR",{dateStyle:"short",timeStyle:"short"});(data||[]).forEach(x=>{const tr=document.createElement("tr");[x.action,x.target_type,x.target_id||"—",JSON.stringify(x.details||{}),fmt.format(new Date(x.created_at))].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});body.append(tr);});if(!body.children.length)body.innerHTML='<tr><td colspan="5" class="empty">هنوز تغییری ثبت نشده است.</td></tr>';
+}
+document.getElementById("refreshCreatorAudit")?.addEventListener("click",loadCreatorAudit);
+
+document.getElementById("downloadCreatorBackup")?.addEventListener("click",async()=>{
+ const status=document.getElementById("creatorBackupStatus"),button=document.getElementById("downloadCreatorBackup");button.disabled=true;status.textContent="در حال آماده‌سازی خروجی...";
+ try{
+  const [users,groups,exams,announcements,audit]=await Promise.all([
+   window.kaSupabase.rpc("ka_creator_list_users_v2"),window.kaSupabase.rpc("ka_creator_list_groups"),window.kaSupabase.rpc("ka_creator_list_exams"),window.kaSupabase.rpc("ka_creator_list_announcements"),window.kaSupabase.rpc("ka_creator_list_audit_logs",{p_limit:250})
+  ]);
+  const failed=[users,groups,exams,announcements,audit].find(x=>x.error);if(failed)throw failed.error;
+  const payload={exported_at:new Date().toISOString(),scope:"administrative JSON export; not a full database backup",users:users.data||[],groups:groups.data||[],exams:exams.data||[],announcements:announcements.data||[],audit_logs:audit.data||[]};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="knight-academy-admin-export.json";document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);status.textContent="خروجی JSON آماده شد.";
+ }catch(error){status.textContent="ساخت خروجی ناموفق بود: "+(error.message||"خطای نامشخص");}
  finally{button.disabled=false;}
 });
 
