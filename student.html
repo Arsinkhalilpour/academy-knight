@@ -16,7 +16,7 @@ button{font:inherit;border:0;border-radius:9px;padding:9px 13px;cursor:pointer}.
 </style><script src="./profile-gate.js?v=20261203b"></script>
 <link rel="stylesheet" href="theme-v2.css?v=2">
 <link rel="stylesheet" href="./academy-site-tools.css?v=1">
-</head>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./knight-icon.svg" type="image/svg+xml"></head>
 <body>
 <header><div class="brand">آکادمی شوالیه <small>پنل دانش‌آموز</small></div><div class="user"><span id="studentName">دانش‌آموز</span>　<button class="logout" id="logout">خروج</button></div></header>
 <main>
@@ -265,4 +265,4 @@ document.getElementById("logout").addEventListener("click",async()=>{if(window.s
 <script src="./panel-enhancements.js?v=2"></script>
 <a href="./academy-hub.html" style="position:fixed;right:18px;bottom:18px;z-index:9997;background:#e8bd5b;color:#171717;padding:12px 17px;border-radius:999px;text-decoration:none;font:800 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 8px 25px #0006">♞ مرکز فرماندهی</a>
 <script src="./academy-site-tools.js?v=1"></script>
-</body></html>
+<script>if("serviceWorker" in navigator && location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}</script></body></html>
