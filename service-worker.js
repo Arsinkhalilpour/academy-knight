@@ -45,21 +45,19 @@ self.addEventListener("fetch",event=>{
     ||/\\.(?:css|js|png|jpe?g|webp|svg|ico|woff2?|ttf|webmanifest)$/i.test(url.pathname);
   if(!isStaticAsset)return;
 
-  event.respondWith((async()=>{
-    const cache=await caches.open(CACHE);
-    const cached=await cache.match(request);
-    const refresh=fetch(request).then(response=>{
+  const refresh=caches.open(CACHE).then(cache=>
+    fetch(request).then(response=>{
       if(response&&response.ok&&response.type==="basic"){
         cache.put(request,response.clone()).catch(()=>{});
       }
       return response;
-    }).catch(()=>null);
-
-    if(cached){
-      event.waitUntil(refresh.then(()=>undefined));
-      return cached;
-    }
-
+    })
+  ).catch(()=>null);
+  event.waitUntil(refresh.then(()=>undefined));
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    const cached=await cache.match(request);
+    if(cached)return cached;
     const response=await refresh;
     return response||Response.error();
   })());
