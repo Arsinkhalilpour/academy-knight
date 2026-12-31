@@ -9,7 +9,7 @@
 </style><!-- Creator uses its own single auth check below; do not run the global profile gate twice. -->
 <link rel="stylesheet" href="theme-v2.css?v=2">
 <link rel="stylesheet" href="./academy-site-tools.css?v=1">
-</head>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./knight-icon.svg" type="image/svg+xml"></head>
 <body><div class="shell"><aside class="side"><div class="logo"><div class="mark">♞</div><div><b>آکادمی شوالیه</b><small>CREATOR CONTROL</small></div></div><div class="cap">مدیریت مرکزی</div><nav class="menu">
 <button class="active" data-target="overview">⌂　نمای کلی</button><button data-target="students">♙　دانش‌آموزان</button><button data-target="teachers">♟　معلمان</button><button data-target="managers">♛　مدیران</button><button data-target="activity">📊　گزارش فعالیت دانش‌آموزان</button><button data-target="content">▤　درس‌ها و محتوا</button><button data-target="rewards">✦　کارت‌ها و تقدیرها</button><button data-target="settings">⚙　تنظیمات</button><button data-target="accounts">🔐　کنترل دسترسی حساب‌ها</button><button data-target="groups">👥　گروه‌های کلاسی</button><button data-target="examsControl">📝　کنترل آزمون‌ها</button><button data-target="announcements">📢　اعلان سراسری</button><button data-target="features">🎛️　کلیدهای قابلیت‌ها</button><button data-target="emergency">🚨　حالت اضطراری</button><button data-target="supportAccess">🛠️　پشتیبانی فقط‌خواندنی</button><button data-target="demoAccounts">🧪　آزمایشگاه حساب‌های نمایشی</button><button data-target="monitor">📡　مانیتور زنده</button><button data-target="permissions">🔑　سطوح دسترسی مدیران</button><button data-target="audit">🛡️　گزارش امنیتی</button><button data-target="backup">💾　پشتیبان‌گیری</button></nav><div class="side-note">دسترسی Creator مخصوص مالک اصلی آکادمی است. نقش Creator از پنل عمومی قابل واگذاری نیست.</div></aside>
 <main><header class="top"><div><div class="kicker">مرکز فرماندهی شوالیه‌ها</div><h1 id="heading">داشبورد Creator</h1></div><div class="user">♛　مالک آکادمی　<button id="creatorLogout" class="btn" type="button" style="margin-right:8px;background:#3a2025;border-color:#75404a;color:#ffd7dc">خروج</button></div></header>
@@ -743,4 +743,4 @@ window.loadRewardsOverview=loadRewardsOverview;
 <script src="./panel-enhancements.js?v=2"></script>
 <a href="./academy-hub.html" style="position:fixed;right:18px;bottom:18px;z-index:9997;background:#e8bd5b;color:#171717;padding:12px 17px;border-radius:999px;text-decoration:none;font:800 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 8px 25px #0006">♞ مرکز فرماندهی</a>
 <script src="./academy-site-tools.js?v=1"></script>
-</body></html>
+<script>if("serviceWorker" in navigator && location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}</script></body></html>
