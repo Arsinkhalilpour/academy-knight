@@ -1,10 +1,10 @@
 -- KNIGHT ACADEMY DATABASE SCHEMA SNAPSHOT
--- Captured from Supabase project rdsermutogewhcdsyoon on 2026-12-31.
--- STRUCTURE ONLY: this file does NOT contain Auth users, table rows, uploaded files,
--- Edge Function secrets, API keys, or any other user data.
--- RECOVERY REFERENCE: do not run on the live project; it is a baseline for a clean
--- Supabase project after confirming compatible Supabase/Postgres version and extensions.
--- External platform schemas auth/storage/realtime and managed roles are assumed to exist.
+-- Captured from Supabase project rdsermutogewhcdsyoon on 2026-12-31 (post-hardening).
+-- STRUCTURE ONLY: no Auth users, table rows, uploaded objects, secrets, API keys, or private data.
+-- Recovery reference, not a live migration. Review platform/version prerequisites before restoring.
+-- Managed schemas auth/storage/realtime, Supabase roles, and platform triggers are assumed to exist.
+-- SET check_function_bodies is disabled only while creating the captured function set so
+-- functions can be created before their dependencies; restore it immediately afterwards.
 
 -- 1. Public tables, constraints, and indexes
 CREATE TABLE IF NOT EXISTS public.ka_academy_files (
@@ -656,7 +656,9 @@ CREATE INDEX ka_student_activity_time_idx ON public.ka_student_activity USING bt
 CREATE INDEX ka_teacher_messages_student_created_idx ON public.ka_teacher_messages USING btree (student_id, created_at);
 CREATE INDEX ka_tutor_history_user_created_idx ON public.ka_tutor_history USING btree (user_id, created_at DESC);
 
--- 2. Public functions and their execute privileges
+-- 2. Public functions and execute privileges
+SET check_function_bodies = off;
+
 CREATE OR REPLACE FUNCTION public.ka_admin_get_my_permissions()
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2427,13 +2429,13 @@ GRANT EXECUTE ON FUNCTION public.ka_guard_notification_update() TO PUBLIC;
 CREATE OR REPLACE FUNCTION public.ka_guest_request_status(p_token uuid)
  RETURNS text
  LANGUAGE sql
- SECURITY DEFINER
- SET search_path TO 'public'
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
 AS $function$
-  select status
-  from public.ka_guest_requests
-  where guest_token = p_token
-  limit 1;
+  SELECT status
+  FROM public.ka_guest_requests
+  WHERE guest_token = p_token
+  LIMIT 1;
 $function$
 
 REVOKE ALL ON FUNCTION public."ka_guest_request_status"(p_token uuid) FROM PUBLIC, anon, authenticated, service_role;
@@ -2943,6 +2945,8 @@ $function$
 REVOKE ALL ON FUNCTION public."rls_auto_enable"() FROM PUBLIC, anon, authenticated, service_role;
 
 
+SET check_function_bodies = on;
+
 -- 3. Public triggers
 CREATE TRIGGER ka_creator_audit_trigger AFTER INSERT OR DELETE OR UPDATE ON ka_chat_group_members FOR EACH ROW EXECUTE FUNCTION ka_creator_audit_row_change();
 CREATE TRIGGER ka_creator_audit_trigger AFTER INSERT OR DELETE OR UPDATE ON ka_chat_groups FOR EACH ROW EXECUTE FUNCTION ka_creator_audit_row_change();
@@ -2959,7 +2963,7 @@ CREATE TRIGGER ka_chat_cleanup_deleted_academy_user AFTER DELETE ON ka_profiles 
 CREATE TRIGGER ka_creator_audit_trigger AFTER INSERT OR DELETE OR UPDATE ON ka_profiles FOR EACH ROW EXECUTE FUNCTION ka_creator_audit_row_change();
 CREATE TRIGGER ka_creator_audit_trigger AFTER INSERT OR DELETE OR UPDATE ON ka_subjects FOR EACH ROW EXECUTE FUNCTION ka_creator_audit_row_change();
 
--- 4. Row-level security enabled on tables
+-- 4. RLS enablement
 ALTER TABLE public.ka_academy_files ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ka_certificates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ka_chat_group_members ENABLE ROW LEVEL SECURITY;
@@ -3008,7 +3012,7 @@ ALTER TABLE public.ka_tutor_history ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ka_tutor_memory ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ka_tutor_rate_limits ENABLE ROW LEVEL SECURITY;
 
--- 5. Public and Storage RLS policies
+-- 5. RLS policies in public and storage
 CREATE POLICY "ka_files_delete" ON public.ka_academy_files AS permissive FOR DELETE TO authenticated USING ((ka_is_admin() OR (ka_is_staff() AND (uploaded_by = ( SELECT auth.uid() AS uid)))));
 CREATE POLICY "ka_files_insert" ON public.ka_academy_files AS permissive FOR INSERT TO authenticated WITH CHECK ((ka_is_staff() AND (uploaded_by = ( SELECT auth.uid() AS uid))));
 CREATE POLICY "ka_files_read" ON public.ka_academy_files AS permissive FOR SELECT TO authenticated USING (ka_is_approved());
@@ -3320,8 +3324,8 @@ CREATE POLICY "students manage own tutor memory" ON public.ka_tutor_memory AS pe
 CREATE POLICY "chat avatars are publicly readable" ON storage.objects AS permissive FOR SELECT TO PUBLIC USING ((bucket_id = 'ka-avatars'::text));
 CREATE POLICY "exam owners and assigned students read exam files" ON storage.objects AS permissive FOR SELECT TO authenticated USING (((bucket_id = 'ka-exam-files'::text) AND (EXISTS ( SELECT 1
    FROM (ka_exams e
-     JOIN ka_profiles p ON ((p.id = auth.uid())))
-  WHERE (((e.id)::text = (storage.foldername(objects.name))[1]) AND (((e.created_by = auth.uid()) AND (p.approved IS TRUE) AND (p.role = ANY (ARRAY['teacher'::text, 'admin'::text, 'creator'::text]))) OR ((e.status = 'published'::text) AND ((e.starts_at IS NULL) OR (e.starts_at <= now())) AND ((e.ends_at IS NULL) OR (e.ends_at >= now())) AND ((cardinality(e.assignment_user_ids) = 0) OR (auth.uid() = ANY (e.assignment_user_ids))) AND (p.approved IS TRUE) AND (p.role = 'student'::text))))))));
+     JOIN ka_profiles p ON ((p.id = ( SELECT auth.uid() AS uid))))
+  WHERE (((e.id)::text = (storage.foldername(objects.name))[1]) AND (((e.created_by = ( SELECT auth.uid() AS uid)) AND (p.approved IS TRUE) AND (p.role = ANY (ARRAY['teacher'::text, 'admin'::text, 'creator'::text]))) OR ((e.status = 'published'::text) AND ((cardinality(e.assignment_user_ids) = 0) OR (( SELECT auth.uid() AS uid) = ANY (e.assignment_user_ids))) AND (p.approved IS TRUE) AND (p.role = 'student'::text))))))));
 CREATE POLICY "exam owners delete exam files" ON storage.objects AS permissive FOR DELETE TO authenticated USING (((bucket_id = 'ka-exam-files'::text) AND (EXISTS ( SELECT 1
    FROM ka_exams e
   WHERE (((e.id)::text = (storage.foldername(objects.name))[1]) AND (e.created_by = auth.uid()))))));
@@ -4031,12 +4035,12 @@ GRANT REFERENCES ON TABLE public.ka_tutor_rate_limits TO service_role;
 GRANT TRIGGER ON TABLE public.ka_tutor_rate_limits TO service_role;
 GRANT TRUNCATE ON TABLE public.ka_tutor_rate_limits TO service_role;
 
--- 7. Storage buckets (does not copy bucket objects/files)
+-- 7. Storage bucket definitions (does not copy objects/files)
 INSERT INTO storage.buckets (id,name,public,file_size_limit,allowed_mime_types) VALUES ('academy-files','academy-files','f',104857600,NULL) ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,public=EXCLUDED.public,file_size_limit=EXCLUDED.file_size_limit,allowed_mime_types=EXCLUDED.allowed_mime_types;
 INSERT INTO storage.buckets (id,name,public,file_size_limit,allowed_mime_types) VALUES ('ka-avatars','ka-avatars','t',6291456,ARRAY['image/jpeg','image/png','image/webp','image/gif']::text[]) ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,public=EXCLUDED.public,file_size_limit=EXCLUDED.file_size_limit,allowed_mime_types=EXCLUDED.allowed_mime_types;
 INSERT INTO storage.buckets (id,name,public,file_size_limit,allowed_mime_types) VALUES ('ka-exam-files','ka-exam-files','f',31457280,NULL) ON CONFLICT (id) DO UPDATE SET name=EXCLUDED.name,public=EXCLUDED.public,file_size_limit=EXCLUDED.file_size_limit,allowed_mime_types=EXCLUDED.allowed_mime_types;
 
--- 8. Realtime publication membership (tables only)
+-- 8. Realtime publication membership
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename='ka_class_mic_permissions') THEN
