@@ -17,7 +17,6 @@ import android.net.Uri
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
-    private lateinit var progress: ProgressBar
     private val academyUrl = "https://arsinkhalilpour.github.io/academy-knight/"
     private val academyHost = "arsinkhalilpour.github.io"
 
@@ -31,10 +30,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.WHITE)
         }
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+        val loadingBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
-            progress = 0
-            visibility = View.VISIBLE
+            this.progress = 0
+            this.visibility = View.VISIBLE
         }
         webView = WebView(this).apply {
             setBackgroundColor(Color.WHITE)
@@ -63,13 +62,13 @@ class MainActivity : Activity() {
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
-                    progress.setProgress(newProgress)
-                    progress.setVisibility(if (newProgress >= 100) View.GONE else View.VISIBLE)
+                    loadingBar.progress = newProgress
+                    loadingBar.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
                 }
             }
         }
 
-        root.addView(progress, LinearLayout.LayoutParams(
+        root.addView(loadingBar, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(3)
         ))
         root.addView(webView, LinearLayout.LayoutParams(
