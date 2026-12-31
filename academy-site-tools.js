@@ -50,4 +50,42 @@
   window.addEventListener("scroll",()=>top.classList.toggle("visible",window.scrollY>450),{passive:true});
   top.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
   applyPrefs();
+
+  // Personal tools: favorites, recent pages, reminders, browser notifications and install prompt.
+  const store=(k,v)=>{try{localStorage.setItem("ka_"+k,JSON.stringify(v));}catch(e){}};
+  const read=(k,d=[])=>{try{return JSON.parse(localStorage.getItem("ka_"+k)||"null")??d;}catch(e){return d;}};
+  const current={name:document.title.replace(/\\s*[|·].*$/,"").trim()||"صفحه آکادمی",url:location.pathname.split("/").pop()||"index.html"};
+  let recent=read("recent",[]).filter(x=>x.url!==current.url);recent.unshift({...current,at:Date.now()});store("recent",recent.slice(0,12));
+  const toolsExtra=el("div","ka-tools-extra");
+  const favBtn=el("button","ka-tools-action","☆ افزودن این صفحه به علاقه‌مندی‌ها");favBtn.type="button";
+  const favorites=read("favorites",[]);
+  const isFav=favorites.some(x=>x.url===current.url);favBtn.textContent=isFav?"★ حذف از علاقه‌مندی‌ها":"☆ افزودن این صفحه به علاقه‌مندی‌ها";
+  favBtn.addEventListener("click",()=>{let a=read("favorites",[]);const i=a.findIndex(x=>x.url===current.url);if(i>=0)a.splice(i,1);else a.unshift(current);store("favorites",a);favBtn.textContent=i>=0?"☆ افزودن این صفحه به علاقه‌مندی‌ها":"★ حذف از علاقه‌مندی‌ها";renderPersonal();});
+  toolsExtra.append(favBtn);
+  const personalTitle=el("span","ka-tools-label","دسترسی‌های شخصی");toolsExtra.append(personalTitle);
+  const personalList=el("div","ka-tools-results");toolsExtra.append(personalList);
+  function renderPersonal(){personalList.replaceChildren();const groups=[["★ علاقه‌مندی‌ها",read("favorites",[])],["◷ بازدیدهای اخیر",read("recent",[]).filter(x=>x.url!==current.url)]];groups.forEach(([label,items])=>{personalList.append(el("div","ka-tools-label",label));if(!items.length)personalList.append(el("div","ka-tools-result","هنوز موردی ثبت نشده است."));items.slice(0,6).forEach(x=>{const a=el("a","ka-tools-result",x.name);a.href="./"+x.url;personalList.append(a);});});}
+  renderPersonal();panel.append(toolsExtra);
+  const reminderTitle=el("span","ka-tools-label","⏰ یادآور شخصی");panel.append(reminderTitle);
+  const reminderForm=el("div","ka-tools-reminder");
+  const reminderText=el("input","ka-tools-search");reminderText.placeholder="عنوان یادآور";reminderText.maxLength=100;
+  const reminderDate=el("input","ka-tools-search");reminderDate.type="datetime-local";
+  const reminderAdd=el("button","ka-tools-action","＋ ثبت یادآور");reminderAdd.type="button";
+  const reminderList=el("div","ka-tools-results");
+  reminderForm.append(reminderText,reminderDate,reminderAdd,reminderList);panel.append(reminderForm);
+  function renderReminders(){reminderList.replaceChildren();const arr=read("reminders",[]).sort((a,b)=>a.when-b.when);if(!arr.length)reminderList.append(el("div","ka-tools-result","یادآوری ثبت نشده است."));arr.forEach((r,i)=>{const row=el("div","ka-tools-result");row.textContent=r.title+" — "+new Date(r.when).toLocaleString("fa-IR");const del=el("button","ka-tools-close","حذف");del.type="button";del.addEventListener("click",()=>{const a=read("reminders",[]);a.splice(i,1);store("reminders",a);renderReminders();});row.append(del);reminderList.append(row);});}
+  reminderAdd.addEventListener("click",async()=>{const title=reminderText.value.trim(),when=new Date(reminderDate.value).getTime();if(!title||!Number.isFinite(when)||when<Date.now()){reminderList.textContent="عنوان و زمان آینده را درست وارد کن.";return;}const a=read("reminders",[]);a.push({title,when,notified:false});store("reminders",a);reminderText.value="";reminderDate.value="";renderReminders();if("Notification"in window&&Notification.permission==="default"){try{await Notification.requestPermission();}catch(e){}}});
+  renderReminders();
+  function checkReminders(){const a=read("reminders",[]);let changed=false;a.forEach(r=>{if(!r.notified&&r.when<=Date.now()){r.notified=true;changed=true;if("Notification"in window&&Notification.permission==="granted"){try{new Notification("یادآور آکادمی نایت",{body:r.title});}catch(e){}}}});if(changed)store("reminders",a);}
+  checkReminders();setInterval(checkReminders,30000);
+  const notifyBtn=el("button","ka-tools-action","🔔 فعال‌سازی اعلان‌های مرورگر");notifyBtn.type="button";notifyBtn.addEventListener("click",async()=>{if(!("Notification"in window)){alert("این مرورگر اعلان را پشتیبانی نمی‌کند.");return;}const p=await Notification.requestPermission();notifyBtn.textContent=p==="granted"?"✓ اعلان‌ها فعال‌اند":"اعلان‌ها فعال نشدند";if(p==="granted")new Notification("آکادمی نایت",{body:"اعلان‌های مرورگر فعال شدند."});});actions.append(notifyBtn);
+  const pollTitle=el("span","ka-tools-label","📊 نظرسنجی سریع (ذخیره روی همین دستگاه)");panel.append(pollTitle);
+  const pollQ=el("div","ka-tools-result","کدام قابلیت را بیشتر استفاده می‌کنی؟");panel.append(pollQ);
+  const pollChoices=["درس‌ها و کتابخانه","آزمون‌ها","کلاس آنلاین","پیام‌رسان"];
+  const pollBox=el("div","ka-tools-actions");panel.append(pollBox);
+  const pollState=read("quick_poll",null);pollChoices.forEach(choice=>{const b=el("button","ka-tools-action",choice);b.type="button";b.disabled=!!pollState;b.addEventListener("click",()=>{store("quick_poll",choice);pollBox.querySelectorAll("button").forEach(x=>x.disabled=true);b.textContent="✓ "+choice;pollQ.textContent="رأی شما ثبت شد. این نظرسنجی فقط روی همین دستگاه ذخیره می‌شود.";});if(pollState===choice)b.textContent="✓ "+choice;pollBox.append(b);});
+  // PWA install prompt is offered only when the browser supports it.
+  let installEvent=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvent=e;const b=el("button","ka-tools-action","📲 نصب آکادمی مثل اپلیکیشن");b.type="button";b.addEventListener("click",async()=>{if(!installEvent)return;installEvent.prompt();await installEvent.userChoice;installEvent=null;b.remove();});actions.append(b);});
+  if("serviceWorker"in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
+
 })();
