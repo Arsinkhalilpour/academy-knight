@@ -62,7 +62,7 @@ footer{text-align:center;color:#8a96a8;font-size:11px;margin:36px 0 8px;padding-
 .step b{display:block;font-size:14px;color:#203354;margin-bottom:8px}
 .step p{margin:0;color:#718096;font-size:12px;line-height:2}
 @media(max-width:700px){.path-grid,.values-grid,.steps{grid-template-columns:1fr}.section-heading{margin:44px auto 22px}.section-heading h3{font-size:22px}.quote-band{padding:30px 20px}.quote-band h3{font-size:21px}}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</style>
 <link rel="stylesheet" href="theme-v2.css?v=2">
 <link rel="stylesheet" href="./academy-site-tools.css?v=1">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -152,6 +152,7 @@ const SUPABASE_URL="https://rdsermutogewhcdsyoon.supabase.co";
 const SUPABASE_KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
 const statusBox=document.getElementById("status");
 let supabaseClient=null;
+let supabaseLoadPromise=null;
 function showStatus(message,isError=false){
  statusBox.style.display="block";
  statusBox.style.background=isError?"#3a2025":"#1d332b";
@@ -160,25 +161,26 @@ function showStatus(message,isError=false){
 }
 function loadSupabase(){
  if(supabaseClient) return Promise.resolve(supabaseClient);
- if(window.supabase && window.supabase.createClient){
-  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}
-  });
-  return Promise.resolve(supabaseClient);
- }
- return new Promise((resolve,reject)=>{
+ if(supabaseLoadPromise) return supabaseLoadPromise;
+ supabaseLoadPromise=new Promise((resolve,reject)=>{
+  const finish=()=>{
+   if(!window.supabase || !window.supabase.createClient){supabaseLoadPromise=null;reject(new Error("کتابخانه اتصال بارگذاری نشد."));return;}
+   try{
+    supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+     auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}
+    });
+    resolve(supabaseClient);
+   }catch(error){supabaseLoadPromise=null;reject(error);}
+  };
+  if(window.supabase?.createClient){finish();return;}
   const script=document.createElement("script");
   script.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
-  script.onload=()=>{
-   if(!window.supabase || !window.supabase.createClient){reject(new Error("کتابخانه اتصال بارگذاری نشد."));return;}
-   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
-    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage}
-   });
-   resolve(supabaseClient);
-  };
-  script.onerror=()=>reject(new Error("ارتباط با کتابخانه ورود برقرار نشد. اینترنت یا فیلترشکن را بررسی کن و دوباره تلاش کن."));
+  script.async=true;
+  script.onload=finish;
+  script.onerror=()=>{supabaseLoadPromise=null;reject(new Error("ارتباط با کتابخانه ورود برقرار نشد. اینترنت یا فیلترشکن را بررسی کن و دوباره تلاش کن."));};
   document.head.appendChild(script);
  });
+ return supabaseLoadPromise;
 }
 function friendlyError(error){
  const message=(error && error.message)||"خطای نامشخص";
@@ -221,66 +223,59 @@ document.getElementById("resetPassword").addEventListener("submit",async e=>{
  }catch(error){showStatus(friendlyError(error),true);}
  finally{button.disabled=false;}
 });
-(async()=>{
+const tabs=document.querySelector(".tabs");
+const forms=[...document.querySelectorAll(".form")];
+const note=document.querySelector(".note");
+tabs.style.display="none";
+forms.forEach(form=>form.style.display="none");
+note.style.display="none";
+const continueButton=document.getElementById("continueToDashboard");
+continueButton.addEventListener("click",async()=>{
+ continueButton.disabled=true;
+ continueButton.textContent="در حال بررسی حساب...";
  try{
   const client=await loadSupabase();
-  client.auth.onAuthStateChange((event)=>{
-   if(event==="PASSWORD_RECOVERY"){showForm("resetPassword");showStatus("لینک بازیابی تأیید شد. رمز عبور جدیدت را وارد کن.");}
-  });
-  const {data:{session}}=await client.auth.getSession();
-  if(session && window.location.hash.includes("type=recovery")){
-   showForm("resetPassword");
-   showStatus("لینک بازیابی تأیید شد. رمز عبور جدیدت را وارد کن.");
+  const {data:{session:currentSession},error:sessionError}=await client.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!currentSession){
+   document.getElementById("sessionPanel").style.display="none";
+   tabs.style.display="grid";
+   forms.forEach(form=>form.style.display="");
+   note.style.display="block";
+   showForm("login");
+   showStatus("برای ورود، اطلاعات حساب خود را وارد کن.");
+   document.querySelector(".tabs").scrollIntoView({behavior:"smooth",block:"start"});
+   setTimeout(()=>document.getElementById("loginEmail").focus({preventScroll:true}),450);
    return;
   }
-  const tabs=document.querySelector(".tabs");
-  const forms=[...document.querySelectorAll(".form")];
-  const note=document.querySelector(".note");
-  tabs.style.display="none";
-  forms.forEach(form=>form.style.display="none");
-  note.style.display="none";
-  document.getElementById("sessionPanel").style.display="block";
-  const continueButton=document.getElementById("continueToDashboard");
-  continueButton.textContent="ورود به آکادمی";
-  continueButton.addEventListener("click",async()=>{
-   continueButton.disabled=true;
-   continueButton.textContent="در حال بررسی حساب...";
-   try{
-    const {data:{session:currentSession},error:sessionError}=await client.auth.getSession();
-    if(sessionError)throw sessionError;
-    if(!currentSession){
-     document.getElementById("sessionPanel").style.display="none";
-     tabs.style.display="grid";
-     forms.forEach(form=>form.style.display="");
-     note.style.display="block";
-     showForm("login");
-     showStatus("برای ورود، اطلاعات حساب خود را وارد کن.");
-     // After pressing the main entry button, take the visitor straight to the login form.
-     document.querySelector(".tabs").scrollIntoView({behavior:"smooth",block:"start"});
-     setTimeout(()=>document.getElementById("loginEmail").focus({preventScroll:true}),450);
-     return;
-    }
-    const {data:profile,error:profileError}=await client.from("ka_profiles").select("role,approved").eq("id",currentSession.user.id).maybeSingle();
-    if(profileError)throw profileError;
-    if(!profile || profile.approved!==true)throw new Error("حساب شما هنوز تأیید نشده یا اطلاعات نقش آن کامل نیست.");
-    const destinations={creator:"creator.html",admin:"admin.html",teacher:"teacher.html",student:"student.html"};
-    const destination=destinations[profile.role];
-    if(!destination)throw new Error("برای این حساب پنلی تعریف نشده است.");
-    const {data:chatProfile,error:chatError}=await client.from("ka_chat_profiles").select("display_name,username,bio,avatar_url").eq("user_id",currentSession.user.id).maybeSingle();
-    if(chatError)throw chatError;
-    const complete=!!(chatProfile&&chatProfile.display_name?.trim()&&chatProfile.username?.trim()&&chatProfile.bio?.trim()&&chatProfile.avatar_url?.trim());
-    location.assign(complete?destination:"complete-profile.html?next="+encodeURIComponent(destination));
-   }catch(error){
-    showStatus(friendlyError(error),true);
-    continueButton.disabled=false;
-    continueButton.textContent="تلاش دوباره";
-   }
-  });
+  const {data:profile,error:profileError}=await client.from("ka_profiles").select("role,approved").eq("id",currentSession.user.id).maybeSingle();
+  if(profileError)throw profileError;
+  if(!profile || profile.approved!==true)throw new Error("حساب شما هنوز تأیید نشده یا اطلاعات نقش آن کامل نیست.");
+  const destinations={creator:"creator.html",admin:"admin.html",teacher:"teacher.html",student:"student.html"};
+  const destination=destinations[profile.role];
+  if(!destination)throw new Error("برای این حساب پنلی تعریف نشده است.");
+  const {data:chatProfile,error:chatError}=await client.from("ka_chat_profiles").select("display_name,username,bio,avatar_url").eq("user_id",currentSession.user.id).maybeSingle();
+  if(chatError)throw chatError;
+  const complete=!!(chatProfile&&chatProfile.display_name?.trim()&&chatProfile.username?.trim()&&chatProfile.bio?.trim()&&chatProfile.avatar_url?.trim());
+  location.assign(complete?destination:"complete-profile.html?next="+encodeURIComponent(destination));
  }catch(error){
-  console.warn("Academy landing initialization:",error);
-  showStatus("صفحه معرفی بارگذاری شد، اما اتصال حساب برقرار نشد. دکمه ورود را دوباره امتحان کن.",true);
+  showStatus(friendlyError(error),true);
+  continueButton.disabled=false;
+  continueButton.textContent="تلاش دوباره";
  }
-})();
+});
+if(location.hash.includes("type=recovery")){
+ (async()=>{
+  try{
+   const client=await loadSupabase();
+   await client.auth.getSession();
+   document.getElementById("sessionPanel").style.display="none";
+   document.getElementById("resetPassword").style.display="block";
+   showForm("resetPassword");
+   showStatus("لینک بازیابی تأیید شد. رمز عبور جدیدت را وارد کن.");
+  }catch(error){showStatus("بازیابی رمز بارگذاری نشد: "+friendlyError(error),true);}
+ })();
+}
 document.getElementById("login").addEventListener("submit",async e=>{
  e.preventDefault();
  e.stopPropagation();
