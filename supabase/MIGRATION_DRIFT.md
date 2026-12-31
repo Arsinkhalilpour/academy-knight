@@ -39,6 +39,7 @@
 | 20261231165248 | harden_chat_role_helpers |
 | 20261231165551 | fix_exam_attachment_visibility |
 | 20261231165713 | harden_guest_status_function |
+| 20261231165713 | harden_guest_status_function |
 
 ## فایل‌های مهاجرتی قدیمی موجود در مخزن
 
@@ -61,6 +62,7 @@
 - `20261231165135_optimize_rls_policies_fix.sql`: SQL واقعی بهینه‌سازی و ادغام سیاست‌های RLS.
 - `20261231165248_harden_chat_role_helpers.sql`: محدودکردن بررسی نقش/تأیید اعضای پیام‌رسان به فراخوانندهٔ تأییدشده.
 - `20261231165551_fix_exam_attachment_visibility.sql`: هماهنگ‌کردن خواندن فایل‌های پیوست آزمون با نمایش آزمون‌های منتشرشده؛ مهلت شرکت همچنان توسط منطق شروع/ارسال آزمون کنترل می‌شود.
+- `20261231165713_harden_guest_status_function.sql`: خالی‌کردن `search_path` تابع وضعیت مهمان، بدون حذف امکان بررسی با توکن.
 - `20261231165713_harden_guest_status_function.sql`: محدودکردن `search_path` تابع بررسی وضعیت مهمان، بدون حذف قابلیت بررسی با توکن.
 
 ## Snapshot ساختاری
