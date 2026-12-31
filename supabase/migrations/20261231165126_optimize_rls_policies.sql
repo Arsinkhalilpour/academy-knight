@@ -1,0 +1,5 @@
+-- Historical no-op marker for Supabase migration version 20261231165126.
+-- The original database apply call submitted only a comment, so no schema objects
+-- were changed by this version. The actual RLS optimization is recorded and applied
+-- in 20261231165135_optimize_rls_policies_fix.sql.
+-- Intentionally contains no DDL; do not remove from version-control history.
