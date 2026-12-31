@@ -25,17 +25,19 @@
   if(!settingsResult.data)throw new Error("وضعیت اضطراری از پایگاه داده دریافت نشد.");
   if(sessionResult.error)throw sessionResult.error;
   const {data:{session}}=sessionResult;
-  let profile=null;
-  if(session){
-   const {data,error}=await client.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle();
-   if(error)throw error;
-   profile=data;
-  }
   const systemSettings=settingsResult.data;
   const current=(location.pathname.split("/").pop()||"index.html").toLowerCase();
-  /* Active announcements are public-read only; inactive announcements remain hidden by RLS. */
-  const {data:announcements, error:announcementError}=await client.from("ka_creator_announcements").select("id,title,body,created_at").eq("active",true).order("created_at",{ascending:false}).limit(3);
-  if(announcementError)console.warn("Knight Academy announcements:",announcementError);
+  /* Fetch the profile and public announcements together to avoid an extra round trip. */
+  const [profileResult,announcementResult]=await Promise.all([
+   session
+    ? client.from("ka_profiles").select("role,approved").eq("id",session.user.id).maybeSingle()
+    : Promise.resolve({data:null,error:null}),
+   client.from("ka_creator_announcements").select("id,title,body,created_at").eq("active",true).order("created_at",{ascending:false}).limit(3)
+  ]);
+  if(profileResult.error)throw profileResult.error;
+  const profile=profileResult.data;
+  const announcements=announcementResult.data;
+  if(announcementResult.error)console.warn("Knight Academy announcements:",announcementResult.error);
   function buildAnnouncementBox(){
    if(!announcements?.length)return null;
    const box=document.createElement("aside");box.id="kaGlobalAnnouncements";box.dir="rtl";
