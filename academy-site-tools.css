@@ -33,3 +33,7 @@ body.ka-large-text :is(p,label,small,li,td,th,button,input,textarea,select){font
 body.ka-high-contrast :is(.card,.section,.panel,.item,.feature,.tile){border-width:2px!important;border-color:#687b99!important}
 @media(max-width:600px){#ka-tools-launcher{left:12px;bottom:142px;padding:10px 13px;font-size:12px}#ka-tools-panel{left:10px;bottom:196px;width:calc(100vw - 20px);max-height:75vh}#ka-tools-top{right:12px;bottom:130px}}
 @media(prefers-reduced-motion:reduce){#ka-tools-panel.open{animation:none}}
+
+.ka-tools-reminder{display:grid;gap:8px}.ka-tools-reminder .ka-tools-search{margin:0}
+.ka-tools-extra{margin-top:10px}.ka-tools-result button{float:left}
+.ka-tools-action:disabled{opacity:.55;cursor:default}
