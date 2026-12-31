@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "آکادمی نایت",
+  "short_name": "نایت",
+  "description": "آکادمی هوشمند مدرسه پوریای راثی",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101827",
+  "theme_color": "#172b49",
+  "icons": [{"src":"./knight-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
