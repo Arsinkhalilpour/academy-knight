@@ -54,31 +54,6 @@ const SUPABASE_KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
   if(error){document.body.classList.add("ready");say("خطا در بررسی دسترسی حساب: "+error.message);return}
   if(!profile||profile.role!=="student"||profile.approved!==true){await client.auth.signOut();location.replace("index.html?auth=denied");return}
   document.getElementById("studentName").textContent=session.user.user_metadata?.full_name||session.user.email;
-  window.knightStudentId=session.user.id;
-  window.loadTutorHistory=async function(){
-   const box=document.getElementById("tutorHistory");
-   const {data,error}=await client.from("ka_tutor_history").select("id,question,answer,created_at").eq("user_id",session.user.id).order("created_at",{ascending:false}).limit(50);
-   if(error){box.innerHTML='<div class="history-empty">برای فعال‌شدن ذخیرهٔ گفت‌وگوها، مدیر باید یک‌بار فایل تنظیمات تاریخچه را در Supabase اجرا کند.</div>';return}
-   box.innerHTML="";
-   if(!data?.length){box.innerHTML='<div class="history-empty">هنوز گفت‌وگویی ذخیره نشده است.</div>';return}
-   data.forEach(item=>{
-    const b=document.createElement("button");b.type="button";b.className="history-item";
-    const title=document.createElement("span");title.textContent=item.question;
-    const meta=document.createElement("small");meta.textContent=new Date(item.created_at).toLocaleString("fa-IR");
-    b.append(title,meta);
-    b.addEventListener("click",()=>{
-     const log=document.getElementById("chatlog");log.innerHTML="";
-     const u=document.createElement("div");u.className="bubble me";u.textContent=item.question;
-     const a=document.createElement("div");a.className="bubble ai";a.textContent=item.answer;
-     log.append(u,a);log.scrollTop=log.scrollHeight;
-     document.getElementById("tutorStatus").textContent="گفت‌وگوی ذخیره‌شده نمایش داده شد.";
-    });
-    box.append(b);
-   });
-  };
-  await window.loadTutorHistory();
-  
-
   document.body.classList.add("ready");
   const {data:lessons, error:lessonError}=await client.from("ka_lessons").select("id,title,description,created_at").eq("published",true).order("created_at",{ascending:false}).limit(8);
   const list=document.getElementById("lessons");list.innerHTML="";
@@ -144,66 +119,6 @@ const SUPABASE_KEY="sb_publishable_kybJ2B3BKoT2fScPaz6xRQ_eBOSwiqi";
   }
  }catch(e){document.body.classList.add("ready");say(e.message||"خطا در بارگذاری پنل دانش‌آموز.") }
 })();
-document.getElementById("askForm").addEventListener("submit",async(e)=>{
- e.preventDefault();
- const input=document.getElementById("question"),button=document.getElementById("askButton"),log=document.getElementById("chatlog"),note=document.getElementById("tutorStatus");
- const question=input.value.trim(); if(!question)return;
- const add=(text,kind)=>{const d=document.createElement("div");d.className="bubble "+kind;d.textContent=text;log.append(d);log.scrollTop=log.scrollHeight;};
- add(question,"me");input.value="";button.disabled=true;note.textContent="معلم هوشمند در حال فکر کردن است...";
- try {
-  const { data, error } =
-    await window.academyClient.functions.invoke(
-      "knight-tutor",
-      { body: { question } }
-    );
-
-  if (error) {
-    let detail = "";
-    let status = "";
-
-    if (error.context) {
-      status = error.context.status || "";
-
-      try {
-        const response = await error.context.clone().json();
-        detail = response.error || response.message || "";
-      } catch {
-        try {
-          detail = await error.context.clone().text();
-        } catch {
-          detail = "";
-        }
-      }
-    }
-
-    throw new Error(
-      detail || `خطای تابع هوشمند. کد وضعیت: ${status || "نامشخص"}`
-    );
-  }
-
-  if (data?.error) {
-    throw new Error(data.error);
-  }
-
-  if (!data?.answer) {
-    throw new Error("پاسخ متنی از هوش مصنوعی دریافت نشد.");
-  }
-
-  add(data.answer, "ai");
-  const {error:saveError}=await window.academyClient.from("ka_tutor_history").insert({user_id:window.knightStudentId,question,answer:data.answer});
-  if(saveError){note.textContent="پاسخ دریافت شد، اما تاریخچه ذخیره نشد. تنظیمات پایگاه داده را بررسی کن.";}
-  else{note.textContent="گفت‌وگو ذخیره شد ✓";await window.loadTutorHistory();}
-
-} catch (err) {
-  const message = err?.message || "خطای ناشناخته در ارتباط با معلم هوشمند";
-  add("جزئیات خطا: " + message, "ai");
-  note.textContent = "لطفاً جزئیات خطا را بررسی کن.";
-  console.error("Knight Tutor Error:", err);
-} finally {
-  button.disabled = false;
-  input.focus();
-}
-});
 document.getElementById("logout").addEventListener("click",async()=>{if(window.supabase){const c=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);await c.auth.signOut()}location.replace("index.html")});
 </script><a href="./exams.html?v=20261230-exam3" style="position:fixed;right:18px;bottom:18px;z-index:9999;background:#e8bd5b;color:#171717;padding:12px 17px;border-radius:999px;text-decoration:none;font:700 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 8px 25px #0006">📝 آزمون‌ها</a><a href="./chat.html" style="position:fixed;left:18px;bottom:18px;z-index:9999;background:#e8bd5b;color:#171717;padding:12px 17px;border-radius:999px;text-decoration:none;font:700 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 8px 25px #0006">💬 پیام‌رسان</a><a href="./student-tools.html" class="side-tools-link" aria-label="رفتن به ابزارهای دانش‌آموز">✦ ابزارهای من</a><a href="./student-tools.html#tutor" class="side-tutor-link" aria-label="رفتن به معلم هوشمند">✦ معلم هوشمند</a>
 <style>.side-tools-link{position:fixed;right:0;top:46%;z-index:9998;background:#e8bd5b;color:#172033;text-decoration:none;font:800 12px Vazirmatn,Tahoma,sans-serif;padding:14px 11px;border-radius:12px 0 0 12px;box-shadow:0 8px 24px #17203330;writing-mode:vertical-rl;transition:padding .2s}.side-tools-link:hover,.side-tutor-link:hover{padding-right:16px}.side-tutor-link{position:fixed;right:0;top:62%;z-index:9998;background:#172b49;color:#fff;text-decoration:none;font:800 12px Vazirmatn,Tahoma,sans-serif;padding:14px 11px;border-radius:12px 0 0 12px;box-shadow:0 8px 24px #17203330;writing-mode:vertical-rl;transition:padding .2s}@media(max-width:600px){.side-tools-link{top:auto;bottom:105px;padding:12px 9px;font-size:11px}.side-tutor-link{top:auto;bottom:165px;padding:12px 9px;font-size:11px}}</style><a href="./members.html" style="position:fixed;left:18px;bottom:74px;z-index:9999;background:#17263b;color:#f4f6fb;padding:12px 17px;border-radius:999px;text-decoration:none;font:700 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 8px 25px #0006">👥 اعضای آکادمی</a><script>
