@@ -63,8 +63,8 @@ class MainActivity : Activity() {
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
-                    progress.progress = newProgress
-                    progress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
+                    progress.setProgress(newProgress)
+                    progress.setVisibility(if (newProgress >= 100) View.GONE else View.VISIBLE)
                 }
             }
         }
