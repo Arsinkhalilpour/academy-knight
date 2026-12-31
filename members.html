@@ -20,6 +20,7 @@ h1{font-size:25px;margin:0}.muted{color:var(--muted);font-size:12px}.btn{border:
 .modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modal.open{display:flex}.profile{width:min(430px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center}.profile .avatar{width:104px;height:104px;margin:0 auto 10px;display:block}.profile h2{margin:6px 0}.profile p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
 </style><script src="./profile-gate.js"></script>
 <link rel="stylesheet" href="theme-v2.css?v=2">
+<link rel="stylesheet" href="./academy-site-tools.css?v=1">
 </head>
 <body><main class="wrap">
 <header class="top"><div><h1>👥 اعضای آکادمی</h1><div class="muted">پروفایل اعضای تأییدشدهٔ آکادمی شوالیه</div></div><a id="back" class="btn" href="./index.html">بازگشت به پنل</a></header>
@@ -84,4 +85,5 @@ function openProfile(x){$("profileAvatar").src=x.avatar_url||"";$("profileName")
 $("search").addEventListener("input",render);$("close").onclick=()=>$("modal").classList.remove("open");$("modal").addEventListener("click",e=>{if(e.target===$("modal"))$("modal").classList.remove("open")});
 boot().catch(e=>{$("status").textContent="دریافت اعضا ناموفق بود: "+(e.message||"خطای نامشخص")});
 </script><script src="./academy-controls.js?v=9"></script>
+<script src="./academy-site-tools.js?v=1"></script>
 </body></html>
