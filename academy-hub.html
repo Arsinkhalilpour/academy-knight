@@ -36,7 +36,7 @@ a{color:var(--gold)}.hidden{display:none!important}.footer{text-align:center;col
 </style>
 <link rel="stylesheet" href="./theme-v2.css?v=3">
 <link rel="stylesheet" href="./academy-site-tools.css?v=1">
-</head>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./knight-icon.svg" type="image/svg+xml"></head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="mark">♞</div><div><b>مرکز فرماندهی آکادمی نایت</b><small>KNIGHT ACADEMY · SMART CAMPUS</small></div></div><div class="role" id="roleLabel">در حال بررسی دسترسی...</div></header>
 <section class="hero"><h1 id="welcome">به مرکز فرماندهی خوش آمدی!</h1><p>اعلان‌ها، برنامه‌ها، کتابخانه، افتخارات، پشتیبانی و ابزارهای مدیریتی در یک جای واحد.</p></section>
@@ -140,4 +140,4 @@ init();
 </script>
 <script src="./academy-controls.js?v=10"></script>
 <script src="./academy-site-tools.js?v=1"></script>
-</body></html>
+<script>if("serviceWorker" in navigator && location.protocol==="https:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}</script></body></html>
