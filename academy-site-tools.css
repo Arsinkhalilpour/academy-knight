@@ -1,0 +1,35 @@
+/* Knight Academy universal site tools */
+#ka-tools-launcher{position:fixed;z-index:10020;left:18px;bottom:18px;border:0;border-radius:999px;padding:12px 16px;background:#172b49;color:#fff;font:800 13px Vazirmatn,Tahoma,sans-serif;box-shadow:0 8px 24px #172b4940;cursor:pointer}
+#ka-tools-launcher:hover{transform:translateY(-2px);background:#243d63}
+#ka-tools-panel{position:fixed;z-index:10021;left:18px;bottom:72px;width:min(370px,calc(100vw - 36px));max-height:min(78vh,720px);overflow:auto;display:none;background:#fff;color:#17243b;border:1px solid #dce5f1;border-radius:18px;box-shadow:0 20px 60px #10203a30;padding:16px;font:13px/1.9 Vazirmatn,Tahoma,sans-serif;direction:rtl}
+#ka-tools-panel.open{display:block;animation:kaToolsIn .16s ease-out}
+@keyframes kaToolsIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.ka-tools-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ka-tools-head strong{font-size:16px}
+.ka-tools-close{border:0;background:#f0f3f8;color:#273a58;border-radius:9px;padding:5px 10px;cursor:pointer}
+.ka-tools-search{width:100%;box-sizing:border-box;border:1px solid #dce5f1;border-radius:11px;padding:11px 12px;font:inherit;outline:none;background:#fff;color:#17243b}
+.ka-tools-results{display:grid;gap:6px;margin:8px 0 14px}
+.ka-tools-result{display:block;text-decoration:none;padding:9px 11px;border:1px solid #e7edf5;border-radius:10px;color:#243a5b;background:#f9fbfe}
+.ka-tools-result:hover{background:#edf3ff;border-color:#cad9f1}
+.ka-tools-label{display:block;font-weight:800;margin:14px 0 7px;color:#63728a}
+.ka-tools-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ka-tools-action{border:1px solid #dce5f1;border-radius:11px;padding:10px;background:#f7f9fc;color:#253a59;font:700 12px Vazirmatn,Tahoma,sans-serif;cursor:pointer}
+.ka-tools-action:hover{background:#edf3ff}
+.ka-tools-faq details{border:1px solid #e7edf5;border-radius:10px;padding:8px 10px;margin:7px 0;background:#fbfcfe}
+.ka-tools-faq summary{cursor:pointer;font-weight:800;color:#243a5b}
+.ka-tools-faq p{margin:7px 0 0;color:#66758a;line-height:2}
+#ka-tools-top{position:fixed;right:18px;bottom:18px;z-index:10019;display:none;border:0;border-radius:50%;width:42px;height:42px;background:#d8b45e;color:#17243b;font-size:20px;box-shadow:0 7px 20px #17243b30;cursor:pointer}
+#ka-tools-top.visible{display:block}
+html.ka-dark-mode body{background:#101827!important;color:#e8eef8!important}
+html.ka-dark-mode body :is(main,.card,.section,.box,.panel,.feature,.tile,.path-card,.value-item,.step,.form,.about,.item,.empty,.tool-card){background:#182438!important;color:#e8eef8!important;border-color:#30415a!important}
+html.ka-dark-mode body :is(p,small,label,li,td,th,.muted,.sub,.section-title){color:#c1cde0!important}
+html.ka-dark-mode body :is(input,textarea,select){background:#111c2e!important;color:#f1f5fb!important;border-color:#40516a!important}
+html.ka-dark-mode body :is(.notice,.tag,.badge){background:#26354c!important;color:#f1dca9!important;border-color:#52627a!important}
+html.ka-dark-mode body :is(.hero,.banner,.quote-band,.side){background:linear-gradient(120deg,#0b1423,#1b2d49)!important}
+html.ka-dark-mode #ka-tools-panel{background:#182438;color:#e8eef8;border-color:#40516a}
+html.ka-dark-mode .ka-tools-result,html.ka-dark-mode .ka-tools-action,html.ka-dark-mode .ka-tools-close,html.ka-dark-mode .ka-tools-faq details{background:#202f45;color:#e8eef8;border-color:#40516a}
+html.ka-dark-mode .ka-tools-search{background:#101b2c;color:#fff;border-color:#40516a}
+body.ka-large-text :is(p,label,small,li,td,th,button,input,textarea,select){font-size:1.08em!important}
+body.ka-high-contrast :is(.card,.section,.panel,.item,.feature,.tile){border-width:2px!important;border-color:#687b99!important}
+@media(max-width:600px){#ka-tools-launcher{left:12px;bottom:12px;padding:10px 13px;font-size:12px}#ka-tools-panel{left:10px;bottom:62px;width:calc(100vw - 20px);max-height:75vh}#ka-tools-top{right:12px;bottom:12px}}
+@media(prefers-reduced-motion:reduce){#ka-tools-panel.open{animation:none}}
